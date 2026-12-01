@@ -176,6 +176,10 @@ const filter = $('#guide-filter');
 const searchDialog = $('#search-dialog');
 const searchButton = $('#open-search');
 const searchInput = $('#search-input');
+const figurePreview = $('#figure-preview');
+const figurePreviewStage = $('#figure-preview-stage');
+const figurePreviewControls = $('#figure-preview-playback');
+const figurePreviewSource = $('#figure-preview-source');
 const tutorialButton = $('#open-tutorial');
 const tutorialDialog = $('#tutorial-dialog');
 const tutorialSteps = $$('.tutorial-step', tutorialDialog);
@@ -210,6 +214,8 @@ let focusBeforeDrawer;
 let searchIndex;
 let scrollQueued = false;
 let tutorialStep = 0;
+let figurePreviewOpener;
+let pauseFigurePreview;
 
 const searchEntries = Object.entries(entries).flatMap(([type, values]) =>
   Object.entries(values).map(([key, entry]) => ({
@@ -673,6 +679,59 @@ function updateTableOverflow() {
   }
 }
 
+function linkedFigure(link) {
+  if (link.classList.contains('figure-image')) return link.closest('figure');
+  const href = link.getAttribute('href');
+  if (!href?.startsWith('#')) return;
+  let id;
+  try { id = decodeURIComponent(href.slice(1)); } catch { return; }
+  const figure = document.getElementById(id)?.closest('figure');
+  if (figure?.querySelector('img')) return figure;
+}
+
+function openFigurePreview(figure, opener) {
+  const original = $('img', figure);
+  const caption = $('figcaption', figure);
+  const captionText = tidy(caption?.textContent || '');
+  const captionNumber = tidy($('.id', caption || figure)?.textContent || '');
+  const title = captionNumber.replace(/[:–—-]$/, '') || translate('Prévia da figura');
+  const target = $('a[id]', figure)?.id || figure.id;
+
+  closeQuote();
+  closeEntryPopup({ restore: false });
+  window.WEBBOOK_FIGURE_PLAYBACK?.pause();
+  figurePreviewOpener = opener;
+  $('#figure-preview-title').textContent = title;
+  $('#figure-preview-caption').textContent = captionText.slice(captionNumber.length).trim();
+  figurePreviewSource.hash = target;
+
+  const artwork = element('div', 'figure-preview-artwork');
+  const image = element('img');
+  image.alt = captionText || title;
+  const fitArtwork = ({ naturalWidth, naturalHeight }) => {
+    if (naturalWidth && naturalHeight) artwork.style.setProperty('--figure-ratio', naturalWidth / naturalHeight);
+  };
+  fitArtwork(original);
+  image.addEventListener('load', () => fitArtwork(image), { once: true });
+  image.addEventListener('error', () => {
+    if (!figurePreviewStage.contains(artwork)) return;
+    pauseFigurePreview?.();
+    figurePreviewControls.replaceChildren();
+    const message = element('p', 'figure-preview-message', translate('Não foi possível carregar a figura.'));
+    message.setAttribute('role', 'status');
+    figurePreviewStage.replaceChildren(message);
+  }, { once: true });
+  image.src = original.currentSrc || original.src;
+  artwork.append(image);
+  figurePreviewStage.replaceChildren(artwork);
+  figurePreviewControls.replaceChildren();
+  pauseFigurePreview = window.WEBBOOK_FIGURE_PLAYBACK?.attach(artwork, image, {
+    language, translate, element, controls: figurePreviewControls
+  });
+  figurePreview.showModal();
+  figurePreview.scrollTop = 0;
+}
+
 function enhanceChapter(article) {
   if (article.dataset.ready) return;
   article.dataset.ready = 'true';
@@ -703,6 +762,7 @@ function enhanceChapter(article) {
       link.rel = 'noopener';
       img.before(link);
       link.append(img);
+      window.WEBBOOK_FIGURE_PLAYBACK?.attach(link, img, { language, translate, element });
     }
   }
   const blocks = new Set($$('math[display="block"]', article).map((math) =>
@@ -730,10 +790,16 @@ function enhanceChapter(article) {
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', 'entry-popup');
   }
+  for (const link of $$('a[href^="#"], a.figure-image', article)) {
+    if (!linkedFigure(link)) continue;
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.setAttribute('aria-controls', 'figure-preview');
+  }
 }
 
 function setChapter(active) {
   if (active === chapter) return;
+  window.WEBBOOK_FIGURE_PLAYBACK?.pause();
   closeQuote();
   chapter = active;
   numberedLines = [];
@@ -1193,7 +1259,7 @@ function positionQuote() {
 }
 
 function updateQuote() {
-  if (!chapter || !reviewPage.hidden || selectingWithMouse || entryAnchor || openDrawer || searchDialog.open || tutorialDialog.open ||
+  if (!chapter || !reviewPage.hidden || selectingWithMouse || entryAnchor || openDrawer || searchDialog.open || tutorialDialog.open || figurePreview.open ||
       (activeQuote && quotePopup.contains(document.activeElement))) return;
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
@@ -1429,6 +1495,7 @@ function updateProgress() {
 }
 
 function setReviewVisible(visible) {
+  if (visible) window.WEBBOOK_FIGURE_PLAYBACK?.pause();
   reviewPage.hidden = !visible;
   reader.hidden = visible;
   readingProgress.hidden = visible;
@@ -1458,6 +1525,10 @@ function updateLanguageLink() {
 }
 
 function route() {
+  if (figurePreview.open) {
+    figurePreviewOpener = undefined;
+    figurePreview.close();
+  }
   closeEntryPopup({ restore: false });
   let id = location.hash.slice(1);
   try { id = decodeURIComponent(id); } catch { id = ''; }
@@ -1605,6 +1676,19 @@ function openTutorial() {
   }
 }
 
+function isPlainClick(event) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
+bookChapters.addEventListener('click', (event) => {
+  if (event.defaultPrevented || !isPlainClick(event)) return;
+  const link = event.target.closest('a[href]');
+  const figure = link && linkedFigure(link);
+  if (!figure) return;
+  event.preventDefault();
+  openFigurePreview(figure, link);
+});
+
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented) return;
   const trigger = event.target.closest('[data-entry]');
@@ -1701,6 +1785,24 @@ $('[data-close-dialog]').addEventListener('click', () => searchDialog.close());
 $('#search-form').addEventListener('submit', (event) => event.preventDefault());
 searchInput.addEventListener('input', searchResults);
 searchDialog.addEventListener('click', (event) => { if (event.target === searchDialog) searchDialog.close(); });
+$('#close-figure-preview').addEventListener('click', () => figurePreview.close());
+figurePreviewSource.addEventListener('click', (event) => {
+  if (!isPlainClick(event)) return;
+  event.preventDefault();
+  figurePreviewOpener = undefined;
+  figurePreview.close();
+  reader.focus({ preventScroll: true });
+  goTo(figurePreviewSource.hash.slice(1));
+});
+figurePreview.addEventListener('close', () => {
+  if (figurePreview.open) return;
+  pauseFigurePreview?.();
+  pauseFigurePreview = undefined;
+  figurePreviewStage.replaceChildren();
+  figurePreviewControls.replaceChildren();
+  figurePreviewOpener?.focus({ preventScroll: true });
+  figurePreviewOpener = undefined;
+});
 tutorialButton.addEventListener('click', openTutorial);
 $('#close-tutorial').addEventListener('click', () => tutorialDialog.close());
 $('#skip-tutorial').addEventListener('click', () => tutorialDialog.close());
@@ -1766,7 +1868,7 @@ quoteComments.addEventListener('change', () => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (tutorialDialog.open) return;
+  if (tutorialDialog.open || figurePreview.open) return;
   if (event.key === 'Escape' && entryAnchor) closeEntryPopup();
   if (event.key === 'Escape' && activeQuote) closeQuote({ restore: true });
   if (event.key === 'Tab' && !event.shiftKey && !quotePopup.hidden &&

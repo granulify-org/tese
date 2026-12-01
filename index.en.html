@@ -8,7 +8,9 @@
   <link href="index.en.html" hreflang="en" rel="alternate"/>
   <script defer="" src="assets/indice.en.js"></script>
   <script defer="" src="guia.en.js"></script>
-  <script defer="True" src="assets/ui.en.js"></script><script defer="" src="webbook.js"></script>
+  <script defer="" src="assets/ui.en.js"></script>
+  <script defer="" src="figure-playback.js"></script>
+  <script defer="" src="webbook.js"></script>
 <link href="index.html" hreflang="pt-BR" rel="alternate"/></head>
 <body>
   <a class="skip-link" href="#leitura">Skip to the text</a>
@@ -2946,6 +2948,18 @@ ISSN 0164-1212.
     <div class="dialog-bar"><h2 id="search-heading">Search the thesis</h2><button aria-label="Close search" data-close-dialog="" type="button">×</button></div>
     <form id="search-form" role="search"><label class="global-search"><span aria-hidden="true" class="search-icon"></span><span class="sr-only">Search the thesis or the reading guide</span><input autocomplete="off" autofocus="" id="search-input" placeholder="Search the thesis or the reading guide…" type="search"/></label></form>
     <div aria-live="polite" id="search-results"></div>
+  </dialog>
+  <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">
+    <header class="figure-preview-bar">
+      <h2 id="figure-preview-title"></h2>
+      <a id="figure-preview-source" href="#leitura">View in text</a>
+      <button id="close-figure-preview" type="button" autofocus>Close</button>
+    </header>
+    <div id="figure-preview-stage" class="figure-preview-stage"></div>
+    <footer class="figure-preview-info">
+      <div id="figure-preview-playback"></div>
+      <p id="figure-preview-caption"></p>
+    </footer>
   </dialog>
   <dialog aria-labelledby="tutorial-title" class="tutorial-dialog" id="tutorial-dialog">
     <header class="dialog-bar"><h2 id="tutorial-title">How to use</h2><button aria-label="Close tutorial" id="close-tutorial" type="button">×</button></header>

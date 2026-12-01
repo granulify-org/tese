@@ -9,6 +9,7 @@
   <link rel="alternate" hreflang="en" href="index.en.html">
   <script src="assets/indice.js" defer></script>
   <script src="guia.js" defer></script>
+  <script src="figure-playback.js" defer></script>
   <script src="webbook.js" defer></script>
 </head>
 <body>
@@ -31261,6 +31262,18 @@ participantes.
     <div class="dialog-bar"><h2 id="search-heading">Buscar na tese</h2><button type="button" data-close-dialog aria-label="Fechar busca">×</button></div>
     <form id="search-form" role="search"><label class="global-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Buscar na tese ou no guia de leitura</span><input id="search-input" type="search" placeholder="Buscar na tese ou no guia…" autocomplete="off" autofocus></label></form>
     <div id="search-results" aria-live="polite"></div>
+  </dialog>
+  <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">
+    <header class="figure-preview-bar">
+      <h2 id="figure-preview-title"></h2>
+      <a id="figure-preview-source" href="#leitura">Ver no texto</a>
+      <button id="close-figure-preview" type="button" autofocus>Fechar</button>
+    </header>
+    <div id="figure-preview-stage" class="figure-preview-stage"></div>
+    <footer class="figure-preview-info">
+      <div id="figure-preview-playback"></div>
+      <p id="figure-preview-caption"></p>
+    </footer>
   </dialog>
   <dialog id="tutorial-dialog" class="tutorial-dialog" aria-labelledby="tutorial-title">
     <header class="dialog-bar"><h2 id="tutorial-title">como usar</h2><button type="button" id="close-tutorial" aria-label="Fechar tutorial">×</button></header>
