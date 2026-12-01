@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Webbook da tese Granulify, com texto integral e guia de leitura para siglas, conceitos e fórmulas.">
+  <title>Granulify · Webbook</title>
+  <link rel="stylesheet" href="webbook.css">
+  <script src="assets/indice.js" defer></script>
+  <script src="guia.js" defer></script>
+  <script src="webbook.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#leitura">Ir para o texto</a>
+  <header class="masthead">
+    <div class="masthead-start">
+      <a class="wordmark" href="#inicio" aria-label="Granulify, ficha da tese">Granulify</a>
+      <button type="button" class="toolbar-button" id="open-contents" aria-expanded="true" aria-controls="contents"><span class="contents-icon" aria-hidden="true"></span>Sumário</button>
+    </div>
+    <div class="masthead-actions">
+      <button type="button" class="toolbar-button search-button" id="open-search" aria-label="Buscar na tese"><span class="search-icon" aria-hidden="true"></span><span class="search-label">Buscar<span class="search-extra"> na tese</span></span><kbd>/</kbd></button>
+      <button type="button" class="toolbar-button line-toggle" id="toggle-lines" aria-pressed="false" aria-controls="line-numbers" title="Mostrar números de linha">Linhas</button>
+      <a class="toolbar-button pdf-link" href="assets/tese.pdf" target="_blank" rel="noopener">PDF <span class="search-extra">original</span></a>
+      <button type="button" class="toolbar-button mobile-toggle" id="open-guide" aria-expanded="false" aria-controls="guide">Guia</button>
+    </div>
+  </header>
+  <div class="reading-progress" aria-hidden="true"><span id="progress"></span></div>
+  <div class="workspace">
+    <nav class="contents" id="contents" aria-label="Sumário">
+      <div class="rail-heading"><h2>Sumário</h2><button type="button" class="rail-close" data-close="contents" aria-label="Fechar sumário">×</button></div>
+      <button type="button" class="resume-reading" id="resume-reading" hidden>Retomar leitura</button>
+      <div id="navigation"><!-- NAVIGATION --></div>
+    </nav>
+    <main id="leitura" class="reading" tabindex="-1">
+      <header class="book-cover" id="inicio">
+        <p class="cover-label">CESAR School <span aria-hidden="true">/</span> Doutorado Profissional em Engenharia de Software</p>
+        <h1><!-- THESIS TITLE --></h1>
+        <dl class="book-credits">
+          <div><dt>Autor</dt><dd><!-- THESIS AUTHOR --></dd><dd class="credit-links"><!-- THESIS AUTHOR LINKS --></dd></div>
+          <div><dt>Orientador</dt><dd><!-- THESIS ADVISOR --></dd><dd class="credit-links"><!-- THESIS ADVISOR LINKS --></dd></div>
+          <div><dt>Coorientador</dt><dd><!-- THESIS COADVISOR --></dd><dd class="credit-links"><!-- THESIS COADVISOR LINKS --></dd></div>
+        </dl>
+        <aside class="cover-resource" aria-label="Visão executiva do Granulify">
+          <span class="cover-resource-icon" aria-hidden="true"></span>
+          <div>
+            <p>Antes de iniciar a leitura da tese, convidamos você a conhecer a visão executiva do Granulify.</p>
+            <a href="https://granulify-org.github.io/techinical-report/index.html" target="_blank" rel="noopener noreferrer" aria-label="Clique aqui para acessar a visão executiva do Granulify">Clique aqui para acessar</a>
+          </div>
+        </aside>
+      </header>
+      <div id="book-chapters"><div id="line-numbers" role="group" aria-label="Números de linha. Use as setas para navegar e selecione uma linha para marcar a leitura." hidden></div><!-- CHAPTERS --><div id="reading-marker" aria-hidden="true" hidden></div></div>
+      <p class="sr-only" id="reading-mark-status" role="status"></p>
+      <nav id="pagination" class="pagination" aria-label="Navegação entre capítulos"></nav>
+    </main>
+    <aside id="guide" class="guide" aria-label="Guia de leitura">
+      <div class="rail-heading"><h2>Guia de leitura</h2><button type="button" class="rail-close" data-close="guide" aria-label="Fechar guia">×</button></div>
+      <div id="guide-inner">
+        <p class="guide-intro">Selecione uma sigla, um código ou uma fórmula no texto para ver a explicação aqui.</p>
+        <div class="guide-tabs" role="group" aria-label="Categorias do guia">
+          <button type="button" data-category="siglas" aria-pressed="true">Siglas e casos</button>
+          <button type="button" data-category="formulas" aria-pressed="false">Fórmulas</button>
+          <button type="button" data-category="conceitos" aria-pressed="false">Conceitos</button>
+          <button type="button" data-category="tabelas" aria-pressed="false">Tabelas</button>
+          <button type="button" data-category="figuras" aria-pressed="false">Figuras</button>
+        </div>
+        <label class="guide-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Filtrar entradas do guia</span><input id="guide-filter" type="search" placeholder="Filtrar siglas, casos e códigos…" autocomplete="off"></label>
+        <div id="guide-detail" aria-live="polite" hidden></div>
+        <div id="guide-list"></div>
+      </div>
+    </aside>
+  </div>
+  <button type="button" class="drawer-backdrop" id="drawer-backdrop" tabindex="-1" aria-label="Fechar painel" hidden></button>
+  <section id="quote-popup" class="quote-popup" aria-labelledby="quote-title" hidden>
+    <div class="quote-header"><h2 id="quote-title">Trecho selecionado</h2><button type="button" id="close-quote" aria-label="Fechar trecho selecionado">×</button></div>
+    <p id="quote-context" class="quote-context"></p>
+    <blockquote id="quote-preview"></blockquote>
+    <div class="quote-actions">
+      <button type="button" id="copy-quote">Copiar trecho</button>
+      <span id="quote-feedback" role="status"></span>
+    </div>
+    <textarea id="quote-fallback" aria-label="Trecho com referência para copiar" readonly hidden></textarea>
+  </section>
+  <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-heading">
+    <div class="dialog-bar"><h2 id="search-heading">Buscar na tese</h2><button type="button" data-close-dialog aria-label="Fechar busca">×</button></div>
+    <form id="search-form" role="search"><label class="global-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Buscar na tese ou no guia de leitura</span><input id="search-input" type="search" placeholder="Buscar na tese ou no guia…" autocomplete="off" autofocus></label></form>
+    <div id="search-results" aria-live="polite"></div>
+  </dialog>
+  <noscript><p class="no-script">Ative o JavaScript para usar o guia de leitura e a busca. O texto permanece disponível pelo sumário.</p></noscript>
+</body>
+</html>

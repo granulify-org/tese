@@ -1,0 +1,1112 @@
+'use strict';
+
+const $ = (selector, scope = document) => scope.querySelector(selector);
+const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const tidy = (value) => value.replace(/\s+/g, ' ').trim();
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function illustrationIndex() {
+  const index = { tabelas: {}, figuras: {} };
+  const captions = $$('#book-chapters figcaption, #book-chapters caption, #book-chapters table.longtable .multicolumn');
+  for (const caption of captions) {
+    const match = /^(Tabela|Figura)\s+(\d+(?:\.\d+)*)\s*[:–—-]\s*(.+)$/.exec(tidy(caption.textContent));
+    if (!match) continue;
+    const [, kind, number, title] = match;
+    const category = kind === 'Tabela' ? 'tabelas' : 'figuras';
+    if (index[category][number]) continue;
+    const target = caption.closest('figure, table');
+    if (!target.id) target.id = `indice-${kind.toLowerCase()}-${number}`;
+    index[category][number] = {
+      titulo: `${kind} ${number}`,
+      nome: title,
+      href: '#' + target.id
+    };
+  }
+  return index;
+}
+
+const codes = Object.fromEntries(Object.entries(GUIA_TESE.codigos).flatMap(([group, { secao, itens }]) =>
+  Object.entries(itens).map(([key, [nome, resumo, nota]]) => [
+    key, { titulo: key, group, nome, resumo, nota, anchor: INDICE_TESE.guideSections[secao] }
+  ])
+));
+const codeAliases = Object.fromEntries(Object.keys(codes).filter((key) => /^M0[1-9]$/.test(key))
+  .map((key) => ['M' + key.at(-1), key]));
+
+const entries = {
+  siglas: {
+    ...Object.fromEntries(Object.entries(INDICE_TESE.acronyms).map(([key, name]) => [
+      key, { titulo: key, nome: name, ...GUIA_TESE.siglas[key] }
+    ])),
+    ...Object.fromEntries(Object.entries(GUIA_TESE.casos).map(([key, entry]) => [
+      key, { titulo: key, ...entry, anchor: INDICE_TESE.caseSections[entry.secao] }
+    ])),
+    ...codes
+  },
+  formulas: Object.fromEntries(Object.entries(INDICE_TESE.equations).map(([key, data]) => [
+    key, { ...data, ...GUIA_TESE.formulas[key] }
+  ])),
+  conceitos: GUIA_TESE.conceitos,
+  ...illustrationIndex()
+};
+const formulaByAnchor = new Map(Object.entries(entries.formulas).map(([key, value]) => [value.anchor, key]));
+const formulaBySymbol = {
+  'Nᵢ': 'eq:fund-contagem', Ni: 'eq:fund-contagem', 'ΔNi': 'eq:fund-contagem',
+  'τzero': 'eq:fund-variacao-bruta', cclip: 'eq:fund-clip',
+  NBi: 'eq:fund-nb', TVi: 'eq:fund-tv', SSi: 'eq:fund-ss',
+  'τtv': 'eq:fund-ss', ceff: 'eq:fund-ss', Wi: 'eq:met-janela', '|Wi|': 'eq:met-janela',
+  nmin: 'eq:met-janela', 'τi': 'eq:met-piso',
+  'q25,i': 'eq:met-quantis', 'q75,i': 'eq:met-quantis'
+};
+const workspace = $('.workspace');
+const bookChapters = $('#book-chapters');
+const chapters = $$('#book-chapters > .chapter');
+const lineNumbers = $('#line-numbers');
+const lineToggle = $('#toggle-lines');
+const readingMarker = $('#reading-marker');
+const readingMarkStatus = $('#reading-mark-status');
+const resumeReading = $('#resume-reading');
+const lineBlockSelector = 'p, li, h2, h3, h4, h5, .thebibliography dd';
+const readingMarkKey = 'granulify-webbook:reading-mark';
+const quotePopup = $('#quote-popup');
+const quoteContext = $('#quote-context');
+const quotePreview = $('#quote-preview');
+const quoteCopy = $('#copy-quote');
+const quoteFeedback = $('#quote-feedback');
+const quoteFallback = $('#quote-fallback');
+const links = $$('#navigation .chapter-link');
+const panels = { contents: $('#contents'), guide: $('#guide') };
+const drawerButtons = { contents: $('#open-contents'), guide: $('#open-guide') };
+const detail = $('#guide-detail');
+const filter = $('#guide-filter');
+const searchDialog = $('#search-dialog');
+const searchInput = $('#search-input');
+const guideList = $('#guide-list');
+const mobile = window.matchMedia('(max-width: 1060px)');
+const narrowContents = window.matchMedia('(max-width: 760px)');
+const glossaryPriority = ['GSM', 'GCS', 'NB', 'TV', 'SS', 'CNS'];
+const culture = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
+let chapter;
+let category = 'siglas';
+let contentsCollapsed = false;
+let linesVisible = false;
+let lineNumbersFrame = 0;
+let numberedLines = [];
+let readingMark = loadReadingMark();
+let activeQuote;
+let quoteTimer = 0;
+let selectingWithMouse = false;
+let openDrawer;
+let focusBeforeDrawer;
+let searchIndex;
+let scrollQueued = false;
+
+const searchEntries = Object.entries(entries).flatMap(([type, values]) =>
+  Object.entries(values).map(([key, entry]) => ({
+    type, key, entry,
+    text: normalize([entry.titulo, entry.nome, entry.resumo, entry.group,
+      entry.number ? `equação ${entry.number} fórmula ${entry.number}` : ''].filter(Boolean).join(' '))
+  }))
+);
+
+function updateContentsLayout() {
+  const collapsed = !narrowContents.matches && contentsCollapsed;
+  const expanded = narrowContents.matches ? openDrawer === 'contents' : !collapsed;
+  workspace.classList.toggle('contents-collapsed', collapsed);
+  drawerButtons.contents.setAttribute('aria-expanded', String(expanded));
+  drawerButtons.contents.title = expanded ? 'Recolher sumário' : 'Mostrar sumário';
+}
+
+function setDrawer(name, { restore = true, focus = true } = {}) {
+  if (openDrawer === name) return;
+  if (name) closeQuote();
+  if (!openDrawer && name) focusBeforeDrawer = document.activeElement;
+  const previous = openDrawer;
+  openDrawer = name;
+  for (const [key, panel] of Object.entries(panels)) {
+    panel.classList.toggle('drawer-open', key === name);
+  }
+  drawerButtons.guide.setAttribute('aria-expanded', String(name === 'guide'));
+  updateContentsLayout();
+  $('#drawer-backdrop').hidden = !name;
+  document.body.classList.toggle('drawer-visible', Boolean(name));
+  if (name && focus) $('[data-close]', panels[name]).focus();
+  if (!name && previous && restore && focusBeforeDrawer?.getClientRects().length) {
+    focusBeforeDrawer.focus({ preventScroll: true });
+  }
+}
+
+function relatedButton(key, label, type = 'formulas') {
+  const button = element('button', 'related-link', label);
+  button.type = 'button';
+  button.dataset.category = type;
+  button.dataset.entry = key;
+  return button;
+}
+
+function guideItem(type, key, entry) {
+  const item = element(entry.href ? 'a' : 'button', 'guide-item');
+  if (entry.href) {
+    item.href = entry.href;
+    item.classList.add('guide-index-link');
+  } else {
+    item.type = 'button';
+    item.dataset.category = type;
+    item.dataset.entry = key;
+  }
+  if (type !== 'conceitos') {
+    const identifier = entry.href ? entry.titulo : (entry.number ?? key);
+    item.append(element('span', 'entry-icon', String(identifier)));
+  }
+  const text = element('span', 'entry-label');
+  if (entry.nome) text.append(element('span', 'entry-definition', entry.nome));
+  else text.append(element('strong', '', entry.titulo));
+  item.append(text);
+  return item;
+}
+
+function showList() {
+  const query = normalize(tidy(filter.value));
+  const code = codeAliases[query.toUpperCase()] || query.toUpperCase();
+  const exactCode = category === 'siglas' && Object.hasOwn(codes, code);
+  let choices = searchEntries.filter((item) =>
+    item.type === category && (exactCode ? item.key === code : item.text.includes(query)));
+  guideList.replaceChildren();
+  if (!query && category === 'siglas') {
+    guideList.append(element('h3', 'list-heading', 'Casos e produtos'));
+    for (const item of choices.filter(({ entry }) => entry.secao)) {
+      guideList.append(guideItem(item.type, item.key, item.entry));
+    }
+    const codeList = element('details', 'guide-codes');
+    codeList.append(element('summary', '', 'Códigos da pesquisa'));
+    for (const group of Object.keys(GUIA_TESE.codigos)) {
+      codeList.append(element('h3', 'list-heading', group));
+      for (const item of choices.filter(({ entry }) => entry.group === group)) {
+        codeList.append(guideItem(item.type, item.key, item.entry));
+      }
+    }
+    guideList.append(codeList);
+    choices = choices.filter(({ entry }) => !entry.secao && !entry.group);
+    const priority = (key) => glossaryPriority.indexOf(key) + 1 || 99;
+    choices.sort((a, b) => priority(a.key) - priority(b.key) || a.key.localeCompare(b.key, 'pt-BR'));
+  }
+  const title = query ? `${choices.length} ${choices.length === 1 ? 'resultado' : 'resultados'}`
+    : {
+      siglas: 'Siglas da tese', formulas: 'Equações numeradas', conceitos: 'Conceitos da pesquisa',
+      tabelas: 'Tabelas da tese', figuras: 'Figuras da tese'
+    }[category];
+  guideList.append(element('h3', 'list-heading', title));
+  if (!choices.length) guideList.append(element('p', 'empty', 'Nenhuma entrada encontrada.'));
+  for (const item of choices) guideList.append(guideItem(item.type, item.key, item.entry));
+}
+
+function chooseCategory(type) {
+  category = type;
+  filter.value = '';
+  filter.placeholder = {
+    siglas: 'Filtrar siglas, casos e códigos…',
+    formulas: 'Filtrar fórmulas…',
+    conceitos: 'Filtrar conceitos…',
+    tabelas: 'Filtrar tabelas…',
+    figuras: 'Filtrar figuras…'
+  }[category];
+  $$('.guide-tabs button').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.category === category)));
+  detail.hidden = true;
+  guideList.hidden = false;
+  showList();
+}
+
+function addSimulator(card) {
+  const form = element('form', 'simulator');
+  form.innerHTML = `
+    <h4>Experimente o cálculo</h4>
+    <p>Parâmetros da tese. Proteção de 0,001 e limite de 0,99.</p>
+    <div class="sim-fields">
+      <label>NB <input name="nb" type="number" step="0.001" value="0.10" inputmode="decimal"></label>
+      <label>TV <input name="tv" type="number" min="0" step="0.001" value="0.40" inputmode="decimal"></label>
+    </div>
+    <output class="sim-output" aria-live="polite"></output>`;
+  const output = $('output', form);
+  const update = () => {
+    const nb = form.elements.nb.valueAsNumber;
+    const tv = form.elements.tv.valueAsNumber;
+    if (!Number.isFinite(nb) || !Number.isFinite(tv) || tv < 0 || Math.abs(nb) > tv) {
+      output.textContent = 'Informe TV ≥ 0 e NB entre −TV e +TV.';
+      return;
+    }
+    const protectedValue = tv < 0.001;
+    const ratio = protectedValue ? 0 : Math.max(-0.99, Math.min(0.99, nb / tv));
+    const score = (ratio + 1) / 2;
+    output.textContent = `SS = ${culture.format(score)}${protectedValue ? ' · proteção numérica' : ''}`;
+  };
+  form.addEventListener('input', update);
+  form.addEventListener('submit', (event) => event.preventDefault());
+  update();
+  card.append(form);
+}
+
+function showEntry(type, key) {
+  const entry = entries[type]?.[key];
+  if (!entry) return;
+  if (category !== type) chooseCategory(type);
+  const card = element('section', 'definition-card');
+  const labels = { formulas: `Equação ${entry.number}`, siglas: 'Sigla', conceitos: 'Conceito' };
+  const label = entry.tipo || entry.group || labels[type];
+  const cardTop = element('div', 'definition-top');
+  const close = element('button', 'definition-close', '×');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Voltar à lista do guia');
+  close.addEventListener('click', () => {
+    detail.hidden = true;
+    guideList.hidden = false;
+    filter.focus({ preventScroll: true });
+  });
+  cardTop.append(element('p', 'definition-kicker', label), close);
+  card.append(cardTop, element('h3', '', entry.titulo));
+  if (entry.nome) card.append(element('p', 'definition-name', entry.nome));
+  if (entry.resumo) card.append(element('p', 'definition-summary', entry.resumo));
+  if (entry.passos) {
+    const list = element('ol', 'formula-steps');
+    for (const step of entry.passos) list.append(element('li', '', step));
+    card.append(element('h4', '', 'Passo a passo'), list);
+  }
+  if (entry.exemplo) {
+    const example = element('div', 'worked-example');
+    example.append(element('h4', '', 'Exemplo simples'), element('p', '', entry.exemplo));
+    card.append(example);
+  }
+  if (entry.simulador) addSimulator(card);
+  if (entry.simbolos) {
+    const symbols = element('details', 'symbols');
+    symbols.append(element('summary', '', 'O que significam os símbolos'));
+    const list = element('dl');
+    for (const [symbol, meaning] of entry.simbolos) {
+      list.append(element('dt', '', symbol), element('dd', '', meaning));
+    }
+    symbols.append(list);
+    card.append(symbols);
+  }
+  if (entry.nota) card.append(element('p', 'definition-note', entry.nota));
+  const relatedKeys = entry.casosRelacionados || entry.relacoes;
+  const relatedType = entry.casosRelacionados ? 'siglas' : 'formulas';
+  if (relatedKeys) {
+    const related = element('div', 'related');
+    related.append(element('h4', '', relatedType === 'siglas' ? 'Equipes e produtos relacionados' : 'Fórmulas relacionadas'));
+    for (const id of relatedKeys) {
+      const item = entries[relatedType][id];
+      if (item) related.append(relatedButton(id, item.titulo, relatedType));
+    }
+    card.append(related);
+  }
+  if (entry.anchor) {
+    const link = element('a', 'definition-source', 'Localizar no texto');
+    link.href = '#' + entry.anchor;
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      setDrawer(undefined, { restore: false });
+      goTo(entry.anchor);
+    });
+    card.append(link);
+  }
+  detail.replaceChildren(card);
+  detail.hidden = false;
+  guideList.hidden = true;
+  if (mobile.matches) setDrawer('guide');
+  panels.guide.scrollTop = 0;
+}
+
+function escapePattern(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const termPatterns = [
+  ['siglas', [...Object.keys(entries.siglas), ...Object.keys(codeAliases)], 'gu'],
+  ['conceitos', Object.keys(entries.conceitos).filter((key) => key !== 'regime'), 'giu']
+].map(([type, keys, flags]) => [type, new RegExp(
+  '(^|[^\\p{L}\\p{N}_])(' + keys.sort((a, b) => b.length - a.length)
+    .map((key) => escapePattern(key).replaceAll(' ', '\\s+')).join('|') +
+    ')(?![\\p{L}\\p{N}_])', flags
+)]);
+
+function markText(root, type, pattern) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      return node.parentElement.closest('a, button, math, pre, .chapter-badge, .formula-actions')
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const textNodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    pattern.lastIndex = 0;
+    if (pattern.test(node.data)) textNodes.push(node);
+  }
+  for (const node of textNodes) {
+    const fragment = document.createDocumentFragment();
+    let offset = 0;
+    for (const match of node.data.matchAll(new RegExp(pattern.source, pattern.flags))) {
+      const [, prefix, term] = match;
+      const label = tidy(term);
+      const key = type === 'conceitos' ? label.toLocaleLowerCase('pt-BR') : codeAliases[label] || label;
+      const start = match.index + prefix.length;
+      fragment.append(node.data.slice(offset, start));
+      const button = element('button', 'term term-' + type, term);
+      button.type = 'button';
+      button.dataset.category = type;
+      button.dataset.entry = key;
+      button.setAttribute('aria-label', 'Consultar ' + label + ' no guia');
+      fragment.append(button);
+      offset = start + term.length;
+    }
+    fragment.append(node.data.slice(offset));
+    node.replaceWith(fragment);
+  }
+}
+
+function formatTable(table) {
+  let figure = table.closest('figure');
+  let caption = table.caption || figure?.querySelector('figcaption');
+  const titleRow = table.matches('.longtable') ? table.rows[0] : null;
+  const title = titleRow && $('.multicolumn', titleRow);
+  if (title && /^Tabela\s+\d+/.test(tidy(title.textContent))) {
+    const container = table.parentElement;
+    const source = container.nextElementSibling;
+    figure = element('figure');
+    caption = element('figcaption', 'caption', tidy(title.textContent));
+    container.before(figure);
+    figure.append(caption, container);
+    titleRow.hidden = true;
+    if (source && /^Fonte:\s/.test(tidy(source.textContent))) source.classList.add('table-source');
+  }
+  figure?.classList.add('table-figure');
+
+  for (const row of table.rows) {
+    // TeX4ht materializa os filetes e os espaços de paginação como linhas vazias.
+    if (!tidy(row.textContent) && !row.querySelector('img, svg, math, input, [href]')) row.hidden = true;
+  }
+  const [firstRow, secondRow] = [...table.rows].filter((row) => !row.hidden);
+  const firstCells = firstRow ? [...firstRow.cells] : [];
+  const columns = firstCells.reduce((total, cell) => total + cell.colSpan, 0);
+  if (!table.tHead && firstRow) {
+    const header = table.createTHead();
+    const headerRows = secondRow && firstCells.some((cell) => cell.colSpan > 1)
+      ? [firstRow, secondRow] : [firstRow];
+    for (const row of headerRows) {
+      for (const cell of [...row.cells]) {
+        const heading = element('th');
+        for (const { name, value } of cell.attributes) heading.setAttribute(name, value);
+        if (cell.colSpan === 1) heading.scope = 'col';
+        heading.append(...cell.childNodes);
+        cell.replaceWith(heading);
+      }
+      header.append(row);
+    }
+  }
+
+  const scroll = element('div', 'table-scroll');
+  scroll.dataset.columns = String(columns);
+  scroll.tabIndex = -1;
+  scroll.setAttribute('role', 'region');
+  if (caption) {
+    caption.id ||= `${table.id}-caption`;
+    table.setAttribute('aria-labelledby', caption.id);
+    scroll.setAttribute('aria-labelledby', caption.id);
+  } else {
+    scroll.setAttribute('aria-label', 'Tabela com rolagem horizontal');
+  }
+  const hint = element('p', 'table-scroll-hint', 'Role na horizontal para ver todas as colunas.');
+  hint.hidden = true;
+  table.before(hint, scroll);
+  scroll.append(table);
+}
+
+function updateTableOverflow() {
+  if (!chapter) return;
+  for (const scroll of $$('.table-scroll', chapter)) {
+    const overflowing = scroll.scrollWidth > scroll.clientWidth + 1;
+    scroll.previousElementSibling.hidden = !overflowing;
+    scroll.tabIndex = overflowing ? 0 : -1;
+  }
+}
+
+function enhanceChapter(article) {
+  if (article.dataset.ready) return;
+  article.dataset.ready = 'true';
+  for (const [type, pattern] of termPatterns) markText(article, type, pattern);
+  for (const math of $$('math[display="inline"]', article)) {
+    const symbol = math.textContent.replace(/[\s\u2061]/g, '');
+    const key = formulaBySymbol[symbol];
+    if (!key || math.closest('a, button')) continue;
+    const formula = entries.formulas[key];
+    const button = element('button', 'term inline-math');
+    button.type = 'button';
+    button.dataset.category = 'formulas';
+    button.dataset.entry = key;
+    button.setAttribute('aria-label', 'Entender ' + symbol + ' em ' + formula.titulo);
+    math.before(button);
+    button.append(math);
+  }
+  for (const figure of $$('figure', article)) {
+    const description = tidy($('figcaption', figure)?.textContent || '');
+    for (const img of $$('img', figure)) {
+      img.alt = description || 'Ilustração da tese';
+      img.loading = 'lazy';
+      img.removeAttribute('width');
+      img.removeAttribute('height');
+      const link = element('a', 'figure-image');
+      link.href = img.src;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      img.before(link);
+      link.append(img);
+    }
+  }
+  const blocks = new Set($$('math[display="block"]', article).map((math) =>
+    math.closest('table.equation, table.equation-star') || math));
+  for (const block of blocks) {
+    const frame = element('div', 'formula-frame');
+    block.before(frame);
+    const scroll = element('div', 'math-scroll');
+    frame.append(scroll);
+    scroll.append(block);
+    const numbers = $$('[id]', block).map((label) => formulaByAnchor.get(label.id)).filter(Boolean);
+    if (numbers.length) {
+      const actions = element('div', 'formula-actions');
+      for (const key of new Set(numbers)) {
+        const formula = entries.formulas[key];
+        actions.append(relatedButton(key, numbers.length > 1
+          ? `Explicar ${formula.titulo} (${formula.number})`
+          : `Entender equação ${formula.number}`));
+      }
+      frame.append(actions);
+    }
+  }
+}
+
+function setChapter(active) {
+  if (active === chapter) return;
+  closeQuote();
+  chapter = active;
+  numberedLines = [];
+  lineNumbers.replaceChildren();
+  readingMarker.hidden = true;
+  for (const article of chapters) article.hidden = article !== chapter;
+  $('#inicio').hidden = chapter.id !== 'capitulo-1';
+  enhanceChapter(chapter);
+  updateTableOverflow();
+  const index = chapters.indexOf(chapter);
+  for (const [i, link] of links.entries()) {
+    link.nextElementSibling?.classList.contains('chapter-subnav') && link.nextElementSibling.remove();
+    if (i === index) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  const headings = $$('h3.sectionHead', chapter).map((heading) => ({
+    id: $('[id]', heading)?.id, label: tidy(heading.textContent)
+  })).filter((heading) => heading.id);
+  if (headings.length) {
+    const subnav = element('div', 'chapter-subnav');
+    for (const heading of headings) {
+      const link = element('a', '', heading.label);
+      link.href = '#' + heading.id;
+      subnav.append(link);
+    }
+    links[index].after(subnav);
+  }
+  $('#pagination').replaceChildren();
+  for (const [neighbor, label] of [[chapters[index - 1], 'Anterior'], [chapters[index + 1], 'Próximo']]) {
+    if (!neighbor) continue;
+    const link = element('a', 'pagination-link');
+    link.href = '#' + neighbor.id;
+    link.append(element('span', '', label), element('strong', '', neighbor.dataset.title));
+    $('#pagination').append(link);
+  }
+  document.title = chapter.dataset.title + ' · Granulify Webbook';
+  queueLineNumbers();
+}
+
+function measureChapterLines(selectionRange) {
+  const fragmentsByBlock = new Map();
+  const range = document.createRange();
+  const walker = document.createTreeWalker(chapter, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!node.data.trim() || parent.closest('figure, table, math, pre, sup, sub, .formula-frame, .chapter-badge')) continue;
+    const block = parent.closest(lineBlockSelector);
+    if (!block) continue;
+    if (!fragmentsByBlock.has(block)) fragmentsByBlock.set(block, []);
+    const fragments = fragmentsByBlock.get(block);
+    range.selectNodeContents(node);
+    const centers = [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0)
+      .map(({ top, height }) => top + height / 2);
+    let selectedCenters = [];
+    if (centers.length && selectionRange?.intersectsNode(node)) {
+      const start = selectionRange.startContainer === node ? selectionRange.startOffset : 0;
+      const end = selectionRange.endContainer === node ? selectionRange.endOffset : node.length;
+      if (start === 0 && end === node.length) {
+        selectedCenters = centers;
+      } else if (start < end) {
+        range.setStart(node, start);
+        range.setEnd(node, end);
+        selectedCenters = [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0)
+          .map(({ top, height }) => top + height / 2);
+      }
+    }
+    for (const center of centers) {
+      fragments.push({ block, node, center, selected: selectedCenters.some((value) => Math.abs(value - center) < 1) });
+    }
+  }
+
+  const lines = [];
+  for (const [block, fragments] of fragmentsByBlock) {
+    // Uma linha pode ter vários fragmentos, por exemplo em siglas clicáveis ou itálicos.
+    const style = getComputedStyle(block);
+    const height = parseFloat(style.lineHeight);
+    const halfLine = (style.lineHeight.endsWith('px') ? height : parseFloat(style.fontSize) * (height || 1.2)) / 2;
+    let line;
+    for (const fragment of fragments.sort((a, b) => a.center - b.center)) {
+      if (!line || fragment.center - line.center > halfLine) {
+        line = fragment;
+        lines.push(line);
+      } else if (fragment.selected) {
+        line.selected = true;
+      }
+    }
+  }
+  return lines.sort((a, b) => a.center - b.center);
+}
+
+function loadReadingMark() {
+  try {
+    const mark = JSON.parse(localStorage.getItem(readingMarkKey));
+    if (mark && chapters.some((article) => article.id === mark.chapter) &&
+        Number.isSafeInteger(mark.block) && mark.block >= 0 &&
+        Number.isSafeInteger(mark.offset) && mark.offset >= 0 && typeof mark.prefix === 'string') return mark;
+  } catch { /* O armazenamento pode estar bloqueado em arquivos locais. */ }
+  return null;
+}
+
+function readingPoint() {
+  if (!readingMark || readingMark.chapter !== chapter?.id) return null;
+  const blocks = $$(lineBlockSelector, chapter);
+  const matches = (block) => tidy(block.textContent).slice(0, 100) === readingMark.prefix;
+  const candidate = blocks[readingMark.block];
+  const block = candidate && matches(candidate) ? candidate : blocks.find(matches);
+  if (!block) return null;
+  let offset = readingMark.offset;
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (offset >= node.length) {
+      offset -= node.length;
+      continue;
+    }
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.setEnd(node, offset + 1);
+    const rect = [...range.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
+    return rect ? { block, center: rect.top + rect.height / 2 } : null;
+  }
+  return null;
+}
+
+function paintReadingMark(point = readingPoint()) {
+  resumeReading.hidden = !readingMark;
+  readingMarker.hidden = !point;
+  if (point) readingMarker.style.top = `${point.center - bookChapters.getBoundingClientRect().top}px`;
+  const previous = $('[aria-pressed="true"]', lineNumbers);
+  previous?.setAttribute('aria-pressed', 'false');
+  let index = -1;
+  let distance = Infinity;
+  if (point) {
+    const center = point.center - lineNumbers.getBoundingClientRect().top;
+    for (const [i, line] of numberedLines.entries()) {
+      const difference = Math.abs(line.center - center);
+      if (line.block !== point.block || difference >= distance) continue;
+      index = i;
+      distance = difference;
+    }
+  }
+  const button = lineNumbers.children[index];
+  button?.setAttribute('aria-pressed', 'true');
+  return button;
+}
+
+function markReadingLine(button) {
+  const line = numberedLines[Number(button.dataset.line) - 1];
+  if (!line) return;
+  const remove = button.getAttribute('aria-pressed') === 'true';
+  if (remove) {
+    readingMark = null;
+  } else {
+    const range = document.createRange();
+    range.selectNodeContents(line.node);
+    const center = line.center + lineNumbers.getBoundingClientRect().top;
+    let first = 1;
+    let last = line.node.length;
+    // Encontra o primeiro caractere do fragmento que aparece na linha clicada.
+    while (first < last) {
+      const middle = Math.floor((first + last) / 2);
+      range.setEnd(line.node, middle);
+      const reachesLine = [...range.getClientRects()].some(({ width, height, top }) =>
+        width > 0 && height > 0 && Math.abs(top + height / 2 - center) < 1);
+      if (reachesLine) last = middle;
+      else first = middle + 1;
+    }
+    range.selectNodeContents(line.block);
+    range.setEnd(line.node, first - 1);
+    readingMark = {
+      chapter: chapter.id,
+      block: $$(lineBlockSelector, chapter).indexOf(line.block),
+      offset: range.toString().length,
+      prefix: tidy(line.block.textContent).slice(0, 100)
+    };
+  }
+  try {
+    if (readingMark) localStorage.setItem(readingMarkKey, JSON.stringify(readingMark));
+    else localStorage.removeItem(readingMarkKey);
+    readingMarkStatus.textContent = remove ? 'Marcação removida.' : `Ponto de leitura salvo na linha ${button.dataset.line}.`;
+  } catch {
+    readingMarkStatus.textContent = 'Alteração disponível apenas nesta sessão.';
+  }
+  paintReadingMark();
+}
+
+function restoreReadingMark() {
+  const mark = readingMark;
+  if (!mark) return;
+  const target = document.getElementById(mark.chapter);
+  closeQuote();
+  setDrawer(undefined, { restore: false });
+  setChapter(target);
+  history.replaceState(history.state, '', '#' + target.id);
+  requestAnimationFrame(() => {
+    if (chapter !== target || readingMark !== mark) return;
+    const point = readingPoint();
+    paintReadingMark(point);
+    if (point) {
+      const top = $('.masthead').getBoundingClientRect().bottom + 32;
+      window.scrollTo(0, window.scrollY + point.center - top);
+      readingMarkStatus.textContent = 'Ponto de leitura recuperado.';
+    } else {
+      window.scrollTo(0, 0);
+      readingMarkStatus.textContent = 'Use Linhas para atualizar a marcação neste capítulo.';
+    }
+    updateProgress();
+  });
+}
+
+function setLineTabStop(button) {
+  $('[tabindex="0"]', lineNumbers)?.setAttribute('tabindex', '-1');
+  if (button) button.tabIndex = 0;
+}
+
+function renderLineNumbers() {
+  const focusedLine = lineNumbers.contains(document.activeElement) ? Number(document.activeElement.dataset.line) : 0;
+  const gutter = document.createDocumentFragment();
+  const top = lineNumbers.getBoundingClientRect().top;
+  numberedLines = measureChapterLines().map((line) => ({ ...line, center: line.center - top }));
+  for (const [index, { center }] of numberedLines.entries()) {
+    const number = element('button', 'line-number', String(index + 1));
+    number.type = 'button';
+    number.tabIndex = -1;
+    number.dataset.line = String(index + 1);
+    number.title = 'Marcar ponto de leitura';
+    number.setAttribute('aria-label', `Marcar linha ${index + 1} como ponto de leitura`);
+    number.setAttribute('aria-pressed', 'false');
+    number.style.top = `${center}px`;
+    gutter.append(number);
+  }
+  lineNumbers.replaceChildren(gutter);
+  const marked = paintReadingMark();
+  const focused = lineNumbers.children[focusedLine - 1];
+  setLineTabStop(focused || marked || lineNumbers.firstElementChild);
+  focused?.focus({ preventScroll: true });
+}
+
+function queueLineNumbers() {
+  if ((!linesVisible && !readingMark) || lineNumbersFrame) return;
+  lineNumbersFrame = requestAnimationFrame(() => {
+    lineNumbersFrame = 0;
+    if (linesVisible && chapter) renderLineNumbers();
+    else paintReadingMark();
+  });
+}
+
+function sectionAt(range, start) {
+  const point = range.cloneRange();
+  point.collapse(start);
+  const boundary = document.createRange();
+  const path = [];
+  for (const heading of $$('h3.sectionHead, h4.subsectionHead, h5.subsubsectionHead', chapter)) {
+    boundary.selectNode(heading);
+    boundary.collapse(true);
+    const order = point.compareBoundaryPoints(Range.START_TO_START, boundary);
+    if (order < 0 || (!start && order === 0)) break;
+    if (!start && heading.contains(point.endContainer)) {
+      const leading = document.createRange();
+      leading.setStart(heading, 0);
+      leading.setEnd(point.endContainer, point.endOffset);
+      if (!leading.toString().trim()) break;
+    }
+    const level = Number(heading.tagName[1]) - 3;
+    path.length = level;
+    path.push(tidy(heading.textContent));
+  }
+  return path.length ? `Seção ${path.filter(Boolean).join(' › ')}` : 'Abertura';
+}
+
+function quoteReference(range) {
+  const start = sectionAt(range, true);
+  const end = sectionAt(range, false);
+  const title = [chapter.dataset.badge, chapter.dataset.title].filter(Boolean).join(' — ');
+  const sections = start === end ? start : `${start} até ${end}`;
+  const numbers = measureChapterLines(range).flatMap((line, index) => line.selected ? [index + 1] : []);
+  let lines = 'Trecho fora da numeração de linhas do webbook';
+  if (numbers.length === 1) lines = `Linha ${numbers[0]} do webbook`;
+  if (numbers.length > 1) lines = `Linhas ${numbers[0]}–${numbers.at(-1)} do webbook`;
+  return [title, sections, lines].join('\n');
+}
+
+function closeQuote() {
+  clearTimeout(quoteTimer);
+  activeQuote = undefined;
+  quotePopup.hidden = true;
+}
+
+function positionQuote() {
+  if (!activeQuote) return;
+  const margin = 12;
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  const topEdge = Math.max(margin, $('.masthead').getBoundingClientRect().bottom + margin);
+  const rect = [...activeQuote.range.getClientRects()].findLast((box) =>
+    box.width > 0 && box.height > 0 && box.bottom > topEdge && box.top < height);
+  quotePopup.hidden = !rect;
+  if (!rect) return;
+  quotePopup.style.maxHeight = `${height - topEdge - margin}px`;
+  const { offsetWidth, offsetHeight } = quotePopup;
+  const below = rect.bottom + margin;
+  const above = rect.top - offsetHeight - margin;
+  const top = below + offsetHeight <= height - margin ? below : Math.max(topEdge, above);
+  const left = Math.max(margin, Math.min(rect.left, width - offsetWidth - margin));
+  quotePopup.style.top = `${top}px`;
+  quotePopup.style.left = `${left}px`;
+}
+
+function updateQuote() {
+  if (selectingWithMouse || openDrawer || searchDialog.open) return;
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const text = selection?.toString();
+  if (!range || !text?.trim() || !chapter.contains(range.startContainer) || !chapter.contains(range.endContainer)) {
+    if (!quotePopup.contains(document.activeElement)) closeQuote();
+    return;
+  }
+  if (activeQuote && range.compareBoundaryPoints(Range.START_TO_START, activeQuote.range) === 0 &&
+      range.compareBoundaryPoints(Range.END_TO_END, activeQuote.range) === 0) return;
+  activeQuote = { range: range.cloneRange(), text };
+  quoteContext.textContent = quoteReference(range);
+  quotePreview.textContent = text;
+  quoteFeedback.textContent = '';
+  quoteFallback.hidden = true;
+  positionQuote();
+}
+
+function queueQuote() {
+  clearTimeout(quoteTimer);
+  quoteTimer = setTimeout(updateQuote, 120);
+}
+
+async function copyQuote() {
+  const quote = activeQuote;
+  if (!quote) return;
+  quoteCopy.focus({ preventScroll: true });
+  quoteContext.textContent = quoteReference(quote.range);
+  const payload = `${quoteContext.textContent}\n\n${quote.text}`;
+  let copied = false;
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(payload);
+      copied = true;
+    }
+  } catch { /* A cópia pode estar indisponível na abertura local do HTML. */ }
+  if (activeQuote !== quote) return;
+  if (!copied) {
+    quoteFallback.value = payload;
+    quoteFallback.hidden = false;
+    quoteFallback.focus({ preventScroll: true });
+    quoteFallback.select();
+    try { copied = document.execCommand('copy'); } catch { /* A seleção permite cópia manual. */ }
+  }
+  if (copied) {
+    if (document.activeElement === quoteFallback) quoteCopy.focus({ preventScroll: true });
+    quoteFallback.hidden = true;
+  }
+  quoteFeedback.textContent = copied ? 'Trecho copiado.' : 'Use Ctrl+C ou ⌘C para copiar.';
+  positionQuote();
+}
+
+function updateProgress() {
+  const available = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = available > 0 ? Math.min(1, Math.max(0, window.scrollY / available)) : 0;
+  $('#progress').style.transform = `scaleX(${pct})`;
+  positionQuote();
+  scrollQueued = false;
+}
+
+function route() {
+  let id = location.hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { id = ''; }
+  const destination = document.getElementById(id);
+  const active = destination?.closest('.chapter') ||
+    (id === 'leitura' && chapter) || $('#capitulo-1');
+  setChapter(active);
+  requestAnimationFrame(() => {
+    if (!id || id === 'inicio' || destination === active) {
+      window.scrollTo(0, 0);
+    } else if (destination) {
+      const visible = destination.closest('.table-figure') ||
+        destination.closest('.formula-frame, h2, h3, h4, aside.footnote-text, figure, .table-scroll') || destination;
+      visible.scrollIntoView({ block: 'start' });
+    }
+    updateProgress();
+  });
+}
+
+function goTo(id) {
+  if (location.hash === '#' + id) route();
+  else location.hash = id;
+}
+
+function getSearchIndex() {
+  if (searchIndex) return searchIndex;
+  searchIndex = chapters.flatMap((article) => {
+    let count = 0;
+    return $$('h2,h3,h4,h5,p,figcaption,caption,.thebibliography dd', article).flatMap((node) => {
+      const text = tidy(node.textContent);
+      if (text.length < 12 || node.closest('.chapter-badge')) return [];
+      const heading = /^H[2-5]$/.test(node.tagName);
+      const id = node.id || (heading && $('[id]', node)?.id) || (node.id = article.id + '-passagem-' + ++count);
+      return [{ id, text, normalized: normalize(text), context: article.dataset.title, heading }];
+    });
+  });
+  return searchIndex;
+}
+
+function searchResults() {
+  const query = normalize(tidy(searchInput.value));
+  const results = $('#search-results');
+  results.replaceChildren();
+  if (query.length < 2) {
+    results.append(element('p', 'empty', 'Digite pelo menos dois caracteres para buscar.'));
+    return;
+  }
+  const tokens = query.split(' ');
+  const matches = (text) => tokens.every((token) => text.includes(token));
+  const code = codeAliases[query.toUpperCase()] || query.toUpperCase();
+  const matchPriority = ({ key, entry }) => key === code ? 2 : Number(normalize(entry.titulo).includes(query));
+  const guide = searchEntries.filter(({ key, text }) => key === code || matches(text))
+    .sort((a, b) => matchPriority(b) - matchPriority(a))
+    .slice(0, 5);
+  const passages = getSearchIndex().filter(({ normalized }) => matches(normalized))
+    .sort((a, b) => Number(b.heading) - Number(a.heading)).slice(0, 10);
+  if (guide.length) {
+    results.append(element('h3', 'list-heading', 'No guia'));
+    for (const item of guide) results.append(guideItem(item.type, item.key, item.entry));
+  }
+  if (passages.length) {
+    results.append(element('h3', 'list-heading', 'No texto'));
+    for (const passage of passages) {
+      const link = element('a', 'search-result');
+      const match = passage.normalized.indexOf(tokens[0]);
+      const start = Math.max(0, match - 40);
+      const end = Math.min(passage.text.length, start + 155);
+      const excerpt = (start ? '…' : '') + passage.text.slice(start, end) + (end < passage.text.length ? '…' : '');
+      link.href = '#' + passage.id;
+      link.append(element('strong', '', passage.context), element('span', '', excerpt));
+      results.append(link);
+    }
+  }
+  if (!guide.length && !passages.length) results.append(element('p', 'empty', 'Nenhum resultado para esta busca.'));
+}
+
+function openSearch() {
+  if (searchDialog.open) return;
+  closeQuote();
+  setDrawer(undefined, { restore: false });
+  searchDialog.showModal();
+  searchInput.select();
+  searchResults();
+}
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-entry]');
+  if (trigger) {
+    if (searchDialog.open) searchDialog.close();
+    showEntry(trigger.dataset.category, trigger.dataset.entry);
+    return;
+  }
+  const link = event.target.closest('a[href^="#"]');
+  if (link) {
+    if (searchDialog.open) searchDialog.close();
+    if (openDrawer === 'contents' || (openDrawer === 'guide' && link.classList.contains('guide-index-link'))) {
+      setDrawer(undefined, { restore: false });
+    }
+    if (link.hash === location.hash) route();
+  }
+});
+
+$('.guide-tabs').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) chooseCategory(button.dataset.category);
+});
+filter.addEventListener('input', () => {
+  detail.hidden = true;
+  guideList.hidden = false;
+  showList();
+});
+drawerButtons.contents.addEventListener('click', () => {
+  if (narrowContents.matches) {
+    setDrawer(openDrawer === 'contents' ? undefined : 'contents');
+    return;
+  }
+  contentsCollapsed = !contentsCollapsed;
+  updateContentsLayout();
+  updateTableOverflow();
+  queueLineNumbers();
+  updateProgress();
+});
+lineToggle.addEventListener('click', () => {
+  linesVisible = !linesVisible;
+  lineToggle.setAttribute('aria-pressed', String(linesVisible));
+  lineToggle.title = linesVisible ? 'Ocultar números de linha' : 'Mostrar números de linha';
+  bookChapters.classList.toggle('with-line-numbers', linesVisible);
+  lineNumbers.hidden = !linesVisible;
+  if (!linesVisible) {
+    numberedLines = [];
+    lineNumbers.replaceChildren();
+  }
+  queueLineNumbers();
+  updateProgress();
+});
+lineNumbers.addEventListener('click', (event) => {
+  const button = event.target.closest('.line-number');
+  if (!button) return;
+  setLineTabStop(button);
+  markReadingLine(button);
+});
+lineNumbers.addEventListener('keydown', (event) => {
+  const button = event.target.closest('.line-number');
+  if (!button) return;
+  const next = {
+    ArrowUp: button.previousElementSibling,
+    ArrowDown: button.nextElementSibling,
+    Home: lineNumbers.firstElementChild,
+    End: lineNumbers.lastElementChild
+  }[event.key];
+  if (!next) return;
+  event.preventDefault();
+  setLineTabStop(next);
+  next.focus();
+});
+resumeReading.addEventListener('click', () => {
+  restoreReadingMark();
+  $('#leitura').focus({ preventScroll: true });
+});
+drawerButtons.guide.addEventListener('click', () => setDrawer(openDrawer === 'guide' ? undefined : 'guide'));
+$$('[data-close]').forEach((button) => button.addEventListener('click', () => setDrawer(undefined)));
+$('#drawer-backdrop').addEventListener('click', () => setDrawer(undefined));
+$('#open-search').addEventListener('click', openSearch);
+$('[data-close-dialog]').addEventListener('click', () => searchDialog.close());
+$('#search-form').addEventListener('submit', (event) => event.preventDefault());
+searchInput.addEventListener('input', searchResults);
+searchDialog.addEventListener('click', (event) => { if (event.target === searchDialog) searchDialog.close(); });
+
+document.addEventListener('selectionchange', queueQuote);
+document.addEventListener('pointerdown', (event) => {
+  if (quotePopup.contains(event.target)) return;
+  closeQuote();
+  selectingWithMouse = event.pointerType === 'mouse' && chapter.contains(event.target);
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, () => {
+    if (!selectingWithMouse) return;
+    selectingWithMouse = false;
+    queueQuote();
+  });
+}
+$('#close-quote').addEventListener('click', closeQuote);
+quoteCopy.addEventListener('click', copyQuote);
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && activeQuote) closeQuote();
+  if (event.key === 'Tab' && !event.shiftKey && !quotePopup.hidden &&
+      (event.target === document.body || chapter.contains(event.target))) {
+    event.preventDefault();
+    quoteCopy.focus({ preventScroll: true });
+  }
+  if (event.key === 'Escape' && openDrawer) setDrawer(undefined);
+  if (event.key === '/' && !event.target.closest('input, textarea, [contenteditable]')) {
+    event.preventDefault();
+    openSearch();
+  }
+  if (event.key === 'Tab' && openDrawer) {
+    const controls = $$('button, a[href], input, summary', panels[openDrawer])
+      .filter((control) => !control.disabled && control.getClientRects().length);
+    if (event.shiftKey && document.activeElement === controls[0]) {
+      event.preventDefault();
+      controls.at(-1)?.focus();
+    } else if (!event.shiftKey && document.activeElement === controls.at(-1)) {
+      event.preventDefault();
+      controls[0]?.focus();
+    }
+  }
+});
+
+mobile.addEventListener('change', () => {
+  if (!mobile.matches && openDrawer === 'guide') setDrawer(undefined);
+});
+narrowContents.addEventListener('change', () => {
+  if (!narrowContents.matches && openDrawer === 'contents') setDrawer(undefined);
+  updateContentsLayout();
+});
+window.addEventListener('hashchange', route);
+window.addEventListener('scroll', () => {
+  if (!scrollQueued) {
+    scrollQueued = true;
+    requestAnimationFrame(updateProgress);
+  }
+}, { passive: true });
+window.addEventListener('resize', updateProgress);
+window.addEventListener('resize', queueLineNumbers);
+window.addEventListener('resize', updateTableOverflow);
+if ('ResizeObserver' in window) {
+  new ResizeObserver(() => {
+    updateTableOverflow();
+    queueLineNumbers();
+    if (activeQuote) {
+      quoteContext.textContent = quoteReference(activeQuote.range);
+      positionQuote();
+    }
+  }).observe(bookChapters);
+}
+updateContentsLayout();
+for (const wrapper of $$('.rotatebox', bookChapters)) {
+  if ($('table.tabular, table.longtable', wrapper)) wrapper.replaceWith(...wrapper.childNodes);
+}
+for (const table of $$('table.tabular, table.longtable', bookChapters)) formatTable(table);
+showList();
+paintReadingMark();
+const initialHash = location.hash;
+const reloaded = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
+if (readingMark && (reloaded || !initialHash || initialHash === '#inicio' || initialHash === '#' + readingMark.chapter)) {
+  history.scrollRestoration = 'manual';
+  restoreReadingMark();
+} else {
+  route();
+}
