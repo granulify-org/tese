@@ -16,7 +16,7 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - **Busca** por palavras, siglas ou fórmulas. O atalho `/` abre a busca.
 - **Tabelas** e **Figuras** no Guia de leitura levam direto ao item no capítulo ou apêndice. Filtre pelo título ou pelo número.
 - Clique numa referência a uma figura no texto ou na própria imagem para abrir a prévia em tela cheia. Use **Fechar** ou `Esc` para voltar ao ponto de leitura, ou **Ver no texto** para ir até a figura.
-- As figuras 1, 9, 10 e 13 a 18 têm **Reproduzir** no capítulo e na prévia em tela cheia. A reprodução avança uma etapa por segundo. Use as setas para percorrer as etapas no seu ritmo. O botão **↻** pausa a reprodução e volta à primeira etapa. Na Figura 18, o mesmo mês é destacado em T1 e T2, com os valores da Tabela 32.
+- As figuras 1, 9, 10 e 13 a 18 têm **Reproduzir** no capítulo e na prévia em tela cheia. Cada etapa dura 1,8 segundo. Use as setas para percorrer as etapas no seu ritmo. O botão **↻** pausa a reprodução e volta à primeira etapa. Na Figura 18, o mesmo mês é destacado em T1 e T2, com os valores da Tabela 32.
 - Os números de linha aparecem por padrão. Use **Linhas** para ocultá-los ou mostrá-los. A contagem recomeça em cada capítulo e acompanha a largura da leitura.
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
 - Selecione texto para **Copiar trecho**, **Destacar** ou **Comentar**. A cópia inclui a referência no webbook. Destaques e comentários ficam salvos neste navegador. Use o balão na margem da primeira linha do trecho para reabrir, editar ou excluir o comentário.

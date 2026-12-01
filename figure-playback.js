@@ -365,7 +365,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
         if (index === last) return stop();
         index += 1;
         schedule();
-      }, 1000);
+      }, 1800);
       renderControls();
       renderStep();
     }
