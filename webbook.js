@@ -153,6 +153,7 @@ const readingMarkKey = storagePrefix + 'reading-mark';
 const annotationKeyPrefix = storagePrefix + 'annotation:';
 const annotationHashPrefix = 'trecho:';
 const annotationExportVersion = 1;
+const highlightColors = ['yellow', 'green', 'blue', 'pink'];
 const reviewPage = $('#anotacoes');
 const reviewLink = $('#open-review');
 const reviewCopy = $('#copy-review');
@@ -172,6 +173,8 @@ const quoteCopy = $('#copy-quote');
 const quoteFeedback = $('#quote-feedback');
 const quoteFallback = $('#quote-fallback');
 const quoteHighlight = $('#toggle-highlight');
+const quoteHighlightColors = $('#quote-highlight-colors');
+const quoteColorButtons = $$('button[data-highlight-color]', quoteHighlightColors);
 const quoteCommentToggle = $('#open-quote-comment');
 const quoteCommentForm = $('#quote-comment-form');
 const quoteComment = $('#quote-comment');
@@ -1262,17 +1265,24 @@ function resolveChapterAnnotations(article, items) {
   return anchors;
 }
 
+function highlightColor(color) {
+  return highlightColors.includes(color) ? color : 'yellow';
+}
+
 function updateAnnotations() {
   const saved = annotations.filter((item) => item.chapter === chapter.id);
   annotationRanges = resolveChapterAnnotations(chapter, saved);
-  const highlights = [];
+  const highlights = Object.fromEntries(highlightColors.map((color) => [color, []]));
   const comments = [];
   for (const [item, { range }] of annotationRanges) {
-    if (item.highlighted) highlights.push(range);
+    if (item.highlighted) highlights[highlightColor(item.color)].push(range);
     if (item.comment) comments.push(range);
   }
   if (CSS.highlights && typeof Highlight === 'function') {
-    CSS.highlights.set('quote-highlight', new Highlight(...highlights));
+    for (const [color, ranges] of Object.entries(highlights)) {
+      const name = color === 'yellow' ? 'quote-highlight' : `quote-highlight-${color}`;
+      CSS.highlights.set(name, new Highlight(...ranges));
+    }
     CSS.highlights.set('quote-comment', new Highlight(...comments));
   }
   bookChapters.classList.toggle('with-annotations', annotationRanges.size > 0);
@@ -1315,6 +1325,7 @@ function renderLineAnnotations(layout) {
   for (const { index, columnOffset, center, items } of groups.values()) {
     const firstComment = items.find((item) => item.comment);
     const button = element('button', firstComment ? 'line-comment' : 'line-highlight');
+    if (!firstComment) button.dataset.highlightColor = highlightColor(items[0].color);
     button.type = 'button';
     button.style.top = `${center}px`;
     button.style.setProperty('--line-column-offset', `${columnOffset}px`);
@@ -1466,8 +1477,12 @@ function updateQuoteActions() {
   const savedTitle = annotation?.comment ? 'Comentário no trecho' : 'Trecho destacado';
   quoteTitle.textContent = translate(group ? savedTitle : 'Trecho selecionado');
   updateQuotePicker(activeQuote);
-  quoteHighlight.setAttribute('aria-pressed', String(Boolean(annotation?.highlighted)));
-  quoteHighlight.textContent = annotation?.highlighted ? translate('Remover destaque') : translate('Destacar');
+  const highlighted = Boolean(annotation?.highlighted);
+  const color = highlightColor(annotation?.color);
+  quoteHighlight.setAttribute('aria-pressed', String(highlighted));
+  quoteHighlight.textContent = highlighted ? translate('Remover destaque') : translate('Destacar');
+  quoteHighlight.dataset.highlightColor = color;
+  for (const swatch of quoteColorButtons) swatch.setAttribute('aria-pressed', String(highlighted && swatch.dataset.highlightColor === color));
   quoteCommentToggle.textContent = annotation?.comment ? translate('Editar comentário') : translate('Comentar');
   quoteCommentRemove.hidden = !annotation?.comment;
 }
@@ -1485,6 +1500,7 @@ function saveAnnotation(changes, message) {
     chapter: chapter.id, start: quote.start, text: quote.range.toString(), highlighted: false, comment: ''
   };
   Object.assign(item, changes, { section: quoteSection(chapter, quote.range) });
+  if (!item.highlighted) delete item.color;
   if (item.highlighted || item.comment) {
     if (!quote.annotation) annotations.push(item);
     quote.annotation = item;
@@ -1592,6 +1608,8 @@ function renderReview() {
       const excerpt = item.text.trim();
       const row = element('li', 'review-item');
       row.toggleAttribute('data-highlighted', item.highlighted);
+      const color = highlightColor(item.color);
+      if (item.highlighted) row.dataset.highlightColor = color;
       const label = element('div', 'review-context');
       label.append(element('strong', 'review-type', type), ` · ${context}`);
       row.append(label, element('blockquote', 'review-quote', excerpt));
@@ -1607,7 +1625,8 @@ function renderReview() {
       reportItems.push(entry.join('\n'));
       exportItems.push({
         chapter: id, chapterTitle: title, section: sectionName, start: item.start,
-        text: item.text, highlighted: item.highlighted, comment: item.comment
+        text: item.text, highlighted: item.highlighted, comment: item.comment,
+        ...(item.highlighted ? { color } : {})
       });
     }
     fragment.append(section);
@@ -1657,8 +1676,9 @@ function saveImportedAnnotations(items) {
   let imported = 0;
   let skipped = 0;
   let failed = 0;
-  for (const { chapter, start, text, highlighted, comment, section } of items) {
+  for (const { chapter, start, text, highlighted, comment, section, color } of items) {
     const item = { chapter, start, text, highlighted, comment, section: typeof section === 'string' ? section : null };
+    if (highlighted) item.color = highlightColor(color);
     const key = annotationKey(item);
     try {
       if (existing.has(key) || localStorage.getItem(key) !== null) {
@@ -2085,6 +2105,13 @@ quoteHighlight.addEventListener('click', () => {
   const highlighted = !activeQuote?.annotation?.highlighted;
   quoteHighlight.focus({ preventScroll: true });
   saveAnnotation({ highlighted }, highlighted ? translate('Trecho destacado.') : translate('Destaque removido.'));
+});
+quoteHighlightColors.addEventListener('click', (event) => {
+  const swatch = event.target.closest('button[data-highlight-color]');
+  if (!swatch || !activeQuote || swatch.getAttribute('aria-pressed') === 'true') return;
+  const message = activeQuote.annotation?.highlighted ? 'Cor do destaque alterada.' : 'Trecho destacado.';
+  swatch.focus({ preventScroll: true });
+  saveAnnotation({ highlighted: true, color: swatch.dataset.highlightColor }, translate(message));
 });
 quoteCommentToggle.addEventListener('click', () => {
   const open = quoteCommentForm.hidden;

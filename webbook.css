@@ -12,6 +12,9 @@
   --annotation-rule: #b59a49;
   --annotation-fill: #fff4c2;
   --highlight-fill: #ffeb9c;
+  --highlight-green: #cfefc9;
+  --highlight-blue: #cee8fc;
+  --highlight-pink: #f8d5e6;
   --highlight-panel: #fff8d9;
 }
 
@@ -39,6 +42,9 @@
     --annotation-rule: #9c7937;
     --annotation-fill: #f3dea6;
     --highlight-fill: #f4d687;
+    --highlight-green: #cddfae;
+    --highlight-blue: #c5dce9;
+    --highlight-pink: #edc6d5;
     --highlight-panel: #f2e2b8;
   }
   :root[data-theme="dark"], .theme-option[data-reading-theme="dark"] .theme-swatch {
@@ -55,6 +61,9 @@
     --annotation-rule: #a78045;
     --annotation-fill: #47391f;
     --highlight-fill: #5c4925;
+    --highlight-green: #30533b;
+    --highlight-blue: #2f4d66;
+    --highlight-pink: #623a50;
     --highlight-panel: #382e1e;
   }
   :root[data-theme="dark"] :is(.figure-image, .figure-preview-artwork) img { filter: brightness(.87); }
@@ -433,13 +442,16 @@ body.drawer-visible { overflow: hidden; }
   transform: rotate(45deg);
   background: var(--annotation-fill);
 }
+[data-highlight-color="green"] { --marker-color: var(--highlight-green); }
+[data-highlight-color="blue"] { --marker-color: var(--highlight-blue); }
+[data-highlight-color="pink"] { --marker-color: var(--highlight-pink); }
 .line-highlight::before {
   content: '';
   width: .86rem;
   height: .43rem;
   border: 1px solid currentColor;
   border-radius: .1rem;
-  background: linear-gradient(to right, currentColor .2rem, var(--annotation-fill) .2rem);
+  background: linear-gradient(to right, currentColor .2rem, var(--marker-color, var(--annotation-fill)) .2rem);
   transform: translateY(-.12rem) rotate(-42deg);
 }
 .line-highlight::after {
@@ -450,6 +462,9 @@ body.drawer-visible { overflow: hidden; }
 }
 :is(.line-comment, .line-highlight):is(:hover, :focus-visible) { background: var(--annotation-fill); }
 ::highlight(quote-highlight) { background-color: var(--highlight-fill); }
+::highlight(quote-highlight-green) { background-color: var(--highlight-green); }
+::highlight(quote-highlight-blue) { background-color: var(--highlight-blue); }
+::highlight(quote-highlight-pink) { background-color: var(--highlight-pink); }
 ::highlight(quote-comment) { text-decoration: underline solid var(--annotation-line); }
 #reading-marker {
   position: absolute;
@@ -667,7 +682,7 @@ body.drawer-visible { overflow: hidden; }
 .review-context { color: var(--muted); font-size: .82rem; line-height: 1.5; }
 .review-type { color: var(--ink); }
 .review-quote { margin: .48rem 0; padding: .22rem .65rem; border-inline-start: 2px solid var(--rule); font: 1rem/1.5 var(--book); }
-.review-item[data-highlighted] .review-quote { border-inline-start-color: var(--annotation-rule); background: var(--highlight-panel); }
+.review-item[data-highlighted] .review-quote { border-inline-start-color: var(--annotation-rule); background: var(--marker-color, var(--highlight-panel)); }
 .review-comment { margin: .45rem 0; font-size: .93rem; line-height: 1.5; white-space: pre-wrap; }
 .review-source { display: inline-block; margin-top: .3rem; color: var(--muted); font-size: .85rem; }
 
@@ -879,7 +894,47 @@ body.drawer-visible { overflow: hidden; }
 .quote-actions button:hover { background: var(--wash); }
 .quote-actions :is(#copy-quote, [type="submit"]) { border-color: var(--ink); color: var(--paper); background: var(--ink); }
 .quote-actions :is(#copy-quote, [type="submit"]):hover { background: var(--muted); }
-#toggle-highlight[aria-pressed="true"] { border-color: var(--annotation-rule); background: var(--highlight-fill); }
+#toggle-highlight[aria-pressed="true"] { border-color: var(--annotation-rule); background: var(--marker-color, var(--highlight-fill)); }
+.quote-highlight-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .28rem;
+  margin-top: .55rem;
+  font: 600 .8rem/1.3 var(--ui);
+}
+.quote-highlight-colors > span { margin-inline-end: .2rem; }
+.quote-highlight-colors button {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: .25rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.quote-highlight-colors button:hover { background: var(--wash); }
+.quote-highlight-colors button[aria-pressed="true"] { border-color: var(--ink); }
+.quote-highlight-colors button::before, .quote-highlight-colors button[aria-pressed="true"]::after {
+  content: '';
+  grid-area: 1 / 1;
+}
+.quote-highlight-colors button::before {
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--marker-color, var(--highlight-fill));
+}
+.quote-highlight-colors button[aria-pressed="true"]::after {
+  width: .3rem;
+  height: .55rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
 #quote-comment-form, #quote-comment-picker { display: grid; gap: .4rem; margin-top: .65rem; font-size: .85rem; }
 #quote-comment, #quote-comments { width: 100%; min-width: 0; padding: .4rem; border: 1px solid var(--rule); font: 1rem/1.4 var(--ui); }
 #quote-comment { resize: vertical; }
@@ -1160,6 +1215,9 @@ html:has(.figure-preview[open]) { overflow: hidden; }
   .workspace { display: block; padding: 0; }
   #book-chapters { padding-inline-start: 0; }
   ::highlight(quote-highlight) { background-color: transparent; }
+  ::highlight(quote-highlight-green) { background-color: transparent; }
+  ::highlight(quote-highlight-blue) { background-color: transparent; }
+  ::highlight(quote-highlight-pink) { background-color: transparent; }
   ::highlight(quote-comment) { text-decoration: none; }
   .chapter[hidden], .book-cover[hidden] { display: block !important; }
   .chapter { page-break-before: always; font-size: 11pt; }

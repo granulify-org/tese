@@ -206,6 +206,7 @@ window.WEBBOOK_STRINGS = {
   "Ocultar números de linha": "Hide line numbers",
   "Mostrar números de linha": "Show line numbers",
   "Trecho destacado.": "Passage highlighted.",
+  "Cor do destaque alterada.": "Highlight color changed.",
   "Destaque removido.": "Highlight removed.",
   "Escreva um comentário para salvar.": "Enter a comment to save.",
   "Comentário salvo.": "Comment saved.",

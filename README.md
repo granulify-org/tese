@@ -23,6 +23,7 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - Os números de linha aparecem por padrão. Use **Linhas** para ocultá-los ou mostrá-los. A contagem recomeça em cada capítulo e acompanha a largura da leitura.
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
 - Selecione texto para **Copiar trecho**, **Destacar** ou **Comentar**. A cópia inclui a referência no webbook. Destaques e comentários ficam salvos neste navegador. Clique no ícone de marca-texto ou no balão na margem da primeira linha para reabrir o pop-up do trecho. Quando a linha tem várias anotações, escolha o trecho no pop-up.
+- Escolha entre amarelo, verde, azul e rosa em **Cor do destaque**. Use a mesma paleta no pop-up de um destaque salvo para trocar a cor. A cor acompanha a anotação ao exportar e importar o JSON.
 - Abra **Anotações** no cabeçalho ou **Revisar anotações** no fim da tese para conferir todos os comentários e destaques por capítulo. Use **Copiar tudo** para colar o relatório em uma mensagem e enviá-lo ao autor.
 - Use **Exportar** (**Export** na edição inglesa) para baixar um JSON com as anotações do idioma aberto, incluindo o texto, o comentário e a referência do capítulo.
 - Use **Importar** (**Import**) para recuperar anotações de um arquivo JSON exportado no mesmo idioma. A importação adiciona os registros novos e preserva os que já estão no navegador.
