@@ -15,7 +15,7 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - **Busca** por palavras, siglas ou fórmulas. O atalho `/` abre a busca.
 - **Tabelas** e **Figuras** no Guia de leitura levam direto ao item no capítulo ou apêndice. Filtre pelo título ou pelo número.
 - Clique numa referência a uma figura no texto ou na própria imagem para abrir a prévia em tela cheia. Use **Fechar** ou `Esc` para voltar ao ponto de leitura, ou **Ver no texto** para ir até a figura.
-- Nas figuras 10, 16 e 17, use **Reproduzir** para acompanhar as etapas do macroprocesso, a calibração do GSM e os meses da aplicação inicial. Use as setas para percorrer cada figura no seu ritmo.
+- As figuras 1, 9, 10 e 13 a 18 têm **Reproduzir** no capítulo e na prévia em tela cheia. Use as setas para avançar ou voltar uma etapa. Na Figura 18, o mesmo mês é destacado em T1 e T2, com os valores da Tabela 32.
 - Os números de linha aparecem por padrão. Use **Linhas** para ocultá-los ou mostrá-los. A contagem recomeça em cada capítulo e acompanha a largura da leitura.
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
 - Selecione texto para **Copiar trecho**, **Destacar** ou **Comentar**. A cópia inclui a referência no webbook. Destaques e comentários ficam salvos neste navegador. Use o balão na margem da primeira linha do trecho para reabrir, editar ou excluir o comentário.
