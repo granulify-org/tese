@@ -24,8 +24,8 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
 - Selecione texto para **Copiar trecho**, **Destacar** ou **Comentar**. A cópia inclui a referência no webbook. Destaques e comentários ficam salvos neste navegador. Clique no ícone de marca-texto ou no balão na margem da primeira linha para reabrir o pop-up do trecho. Quando a linha tem várias anotações, escolha o trecho no pop-up.
 - Abra **Anotações** no cabeçalho ou **Revisar anotações** no fim da tese para conferir todos os comentários e destaques por capítulo. Use **Copiar tudo** para colar o relatório em uma mensagem e enviá-lo ao autor.
-- Use **Baixar JSON** (**Download JSON** na edição inglesa) para exportar apenas as anotações do idioma aberto, com o texto, o comentário e a referência do capítulo.
-- Use **Importar JSON** (**Import JSON**) para recuperar anotações de um arquivo exportado no mesmo idioma. A importação adiciona os registros novos e preserva os que já estão no navegador.
+- Use **Exportar** (**Export** na edição inglesa) para baixar um JSON com as anotações do idioma aberto, incluindo o texto, o comentário e a referência do capítulo.
+- Use **Importar** (**Import**) para recuperar anotações de um arquivo JSON exportado no mesmo idioma. A importação adiciona os registros novos e preserva os que já estão no navegador.
 - **Escore de Saturação** com exemplo interativo de NB e TV. Os exemplos do guia são didáticos e estão apresentados separadamente do texto da tese.
 
 ## Atualizar a partir do LaTeX

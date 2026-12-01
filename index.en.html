@@ -2897,12 +2897,19 @@ ISSN 0164-1212.
       <header class="review-header">
         <h1>Annotations</h1>
         <div class="review-actions">
-          <button disabled="" id="copy-review" type="button">Copy all</button>
-          <button disabled="" id="download-review" type="button">Download JSON</button>
-          <button type="button" id="import-review">Import JSON</button>
+          <button disabled="" id="copy-review" type="button"><span class="review-action-icon review-copy-icon" aria-hidden="true"></span>Copy all</button>
+          <button disabled="" id="download-review" type="button"><span class="review-action-icon review-transfer-icon" aria-hidden="true"></span>Export</button>
+          <button type="button" id="import-review"><span class="review-action-icon review-transfer-icon review-import-icon" aria-hidden="true"></span>Import</button>
           <input type="file" id="import-review-file" accept=".json,application/json" hidden>
         </div>
       </header>
+      <aside class="review-notice" aria-labelledby="review-notice-title">
+        <span class="review-notice-icon" aria-hidden="true">i</span>
+        <div>
+          <h2 id="review-notice-title">Your annotations are stored in this browser</h2>
+          <p>Clearing site data deletes your comments and highlights. We recommend using <strong>Export</strong> to keep a JSON backup.</p>
+        </div>
+      </aside>
       <p class="review-count" hidden="" id="review-count"></p>
       <p class="review-feedback" id="review-feedback" role="status"></p>
       <textarea aria-label="All annotations, ready to copy" hidden="" id="review-fallback" readonly=""></textarea>

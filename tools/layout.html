@@ -64,12 +64,19 @@
       <header class="review-header">
         <h1>Anotações</h1>
         <div class="review-actions">
-          <button type="button" id="copy-review" disabled>Copiar tudo</button>
-          <button type="button" id="download-review" disabled>Baixar JSON</button>
-          <button type="button" id="import-review">Importar JSON</button>
+          <button type="button" id="copy-review" disabled><span class="review-action-icon review-copy-icon" aria-hidden="true"></span>Copiar tudo</button>
+          <button type="button" id="download-review" disabled><span class="review-action-icon review-transfer-icon" aria-hidden="true"></span>Exportar</button>
+          <button type="button" id="import-review"><span class="review-action-icon review-transfer-icon review-import-icon" aria-hidden="true"></span>Importar</button>
           <input type="file" id="import-review-file" accept=".json,application/json" hidden>
         </div>
       </header>
+      <aside class="review-notice" aria-labelledby="review-notice-title">
+        <span class="review-notice-icon" aria-hidden="true">i</span>
+        <div>
+          <h2 id="review-notice-title">Suas anotações ficam salvas neste navegador</h2>
+          <p>Limpar os dados do site apaga seus comentários e destaques. Recomendamos usar <strong>Exportar</strong> para guardar uma cópia em JSON.</p>
+        </div>
+      </aside>
       <p id="review-count" class="review-count" hidden></p>
       <p id="review-feedback" class="review-feedback" role="status"></p>
       <textarea id="review-fallback" aria-label="Todas as anotações para copiar" readonly hidden></textarea>
