@@ -87,7 +87,7 @@ window.INDICE_TESE = {
     "TV": "Total change (Total change)",
     "URI": "Uniform Resource Identifier",
     "WAR": "Well Architecture Review",
-    "WMC": "Weighted Methods for Class"
+    "WMC": "Weighted Methods per Class"
   },
   "equations": {
     "eq:fund-contagem": {

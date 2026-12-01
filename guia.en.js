@@ -11,8 +11,8 @@ window.GUIA_TESE = {
     },
     "T1": {
       "tipo": "Study Team",
-      "nome": "Membership and Registration of Participants",
-      "resumo": "One of the teams of Product B accompanied for 11 months in the re-application. In open link, the team decided on the boundaries of the services and the research followed these decisions.",
+      "nome": "Enrollment and Participant Registration",
+      "resumo": "One of the Product B teams followed for 11 months in the reapplication. In the open-loop arrangement, the team made decisions about service boundaries, and the researchers observed those decisions.",
       "secao": "sub:met-casos",
       "casosRelacionados": [
         "Product B",
@@ -40,7 +40,7 @@ window.GUIA_TESE = {
     },
     "Product B": {
       "tipo": "Product of the study",
-      "nome": "Products of Fonds and Previdence",
+      "nome": "Fund and Pension Products",
       "resumo": "Subdomain in which Granulify was re-applied between July 2025 and May 2026. T1 and T2 operated in functional cuts distinct from that same product.",
       "secao": "sub:met-casos",
       "casosRelacionados": [
@@ -756,11 +756,11 @@ window.GUIA_TESE = {
       "simulador": true
     },
     "eq:met-janela": {
-      "titulo": "Failed Historical Window",
+      "titulo": "Lagged Historical Window",
       "resumo": "Use only the variations prior to the period that will be classified.",
       "passos": [
-        "Returns to w periods, excluding the first gross record.",
-        "Stop in the period before the current one. Make sure there are minimum observations to calibrate."
+        "Look back up to w periods, excluding the first raw observation.",
+        "Stop at the period before the current one. Check that enough observations are available for calibration."
       ],
       "simbolos": [
         [
@@ -787,7 +787,7 @@ window.GUIA_TESE = {
       "resumo": "Compare the current magnitude with a reference calculated from the lower quarter of the previous magnitudes.",
       "passos": [
         "Separate the TV values from the historical window.",
-        "Calculate the quantum of 25% of these values. Compare TV of the current period with the obtained floor."
+        "Calculate the 25th percentile of these values. Compare the current period's TV with that floor."
       ],
       "simbolos": [
         [
@@ -796,7 +796,7 @@ window.GUIA_TESE = {
         ],
         [
           "Q₂₅",
-          "Quantities of 25%."
+          "25th percentile."
         ],
         [
           "TVₖ",
@@ -806,11 +806,11 @@ window.GUIA_TESE = {
       "exemplo": "With magnitudes 0.10, 0.20, 0.30 and 0.40, the linear interpolation used in the reanalysis gives a floor of 0.175."
     },
     "eq:met-quantis": {
-      "titulo": "Historical SS Tracks",
-      "resumo": "Use past scores with sufficient magnitude to delimit the historical tracks of the current score.",
+      "titulo": "Historical SS Bands",
+      "resumo": "Use past scores with sufficient magnitude to define the historical bands for the current score.",
       "passos": [
         "In the window, keep the months whose TV reached the floor of the period to be classified.",
-        "Calculate the amounts of 25% and 75% of the SS scores for these months."
+        "Calculate the 25th and 75th percentiles of the SS scores for these months."
       ],
       "simbolos": [
         [
@@ -830,8 +830,8 @@ window.GUIA_TESE = {
       "nota": "The bands place a score between the previous ones. The value 0.5 continues to be the algebraic reference of the liquid direction."
     },
     "eq:quantil-reanalise": {
-      "titulo": "Linear interpolation of quantities",
-      "resumo": "Estimate a quantum between two nearby observations, using the desired position as weight.",
+      "titulo": "Linear Interpolation of Quantiles",
+      "resumo": "Estimate a quantile by interpolating between the two observations next to the desired position.",
       "passos": [
         "Sort the n values and calculate h = (n − 1) × p.",
         "Use the whole part of h to locate the first neighbor and the fractional part to weigh the distance to the next."
@@ -839,7 +839,7 @@ window.GUIA_TESE = {
       "simbolos": [
         [
           "p",
-          "Quantum fraction, like 0.25 to 25%."
+          "Quantile probability, such as 0.25 for the 25th percentile."
         ],
         [
           "j",
