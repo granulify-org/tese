@@ -32,18 +32,63 @@ function illustrationIndex() {
   return index;
 }
 
-const codes = Object.fromEntries(Object.entries(GUIA_TESE.codigos).flatMap(([group, { secao, itens }]) =>
-  Object.entries(itens).map(([key, [nome, resumo, nota]]) => [
-    key, { titulo: key, group, nome, resumo, nota, anchor: INDICE_TESE.guideSections[secao] }
-  ])
-));
+function guideTable(section) {
+  const anchor = document.getElementById(INDICE_TESE.guideSections[section]);
+  const container = anchor?.closest('.table, figure') || (anchor?.closest('p') || anchor)?.nextElementSibling;
+  return container?.matches('table') ? container : container?.querySelector('table');
+}
+
+function guideTableRows(section, pattern) {
+  const rows = new Map();
+  for (const row of guideTable(section)?.rows || []) {
+    const [code, ...cells] = [...row.cells].map((cell) => tidy(cell.textContent));
+    if (pattern.test(code)) rows.set(code, { id: row.id, cells });
+  }
+  return rows;
+}
+
+const codes = Object.fromEntries(Object.entries(GUIA_TESE.codigos).flatMap(([group, { secao, itens, linhas, matrizes, trilhas, escopo }]) => {
+  const anchor = INDICE_TESE.guideSections[secao];
+  if (trilhas) {
+    const pattern = /^A\d+$/;
+    const teams = Object.entries(trilhas).map(([team, section]) => [team, guideTableRows(section, pattern), INDICE_TESE.guideSections[section]]);
+    return [...guideTableRows(secao, pattern)].map(([code, { cells: [name, comparison] }]) => [code, {
+      titulo: code, code, group, nome: name.replace(/\.$/, ''), anchor,
+      evidencias: {
+        comparison,
+        teams: teams.flatMap(([team, rows, tableAnchor]) => {
+          const row = rows.get(code);
+          if (!row) return [];
+          const [, evidence, , limit] = row.cells;
+          return [{ team, evidence, limit, anchor: row.id || tableAnchor }];
+        })
+      }
+    }]);
+  }
+  if (linhas) {
+    const references = Object.entries(matrizes || {}).map(([label, section]) => [label, guideTableRows(section, linhas)]);
+    return [...guideTableRows(secao, linhas)].map(([code, { id, cells: [nome] }]) => [code, {
+      titulo: code, code, group, nome, anchor: id || anchor,
+      fontes: references.flatMap(([label, rows]) => {
+        const row = rows.get(code);
+        return row?.id ? [[label, row.id]] : [];
+      })
+    }]);
+  }
+  return Object.entries(itens).map(([code, [nome, resumo, nota]]) => [
+    escopo ? `${escopo}:${code}` : code,
+    { titulo: code, code, group, nome, resumo, nota, anchor }
+  ]);
+}));
+const codeLabels = new Map();
+for (const { code } of Object.values(codes)) codeLabels.set(code.toUpperCase(), (codeLabels.get(code.toUpperCase()) || 0) + 1);
 const codeAliases = Object.fromEntries(Object.keys(codes).filter((key) => /^M0[1-9]$/.test(key))
   .map((key) => ['M' + key.at(-1), key]));
 
 const entries = {
   siglas: {
-    ...Object.fromEntries(Object.entries(INDICE_TESE.acronyms).map(([key, name]) => [
-      key, { titulo: key, nome: name, ...GUIA_TESE.siglas[key] }
+    ...Object.fromEntries([...new Set([...Object.keys(INDICE_TESE.acronyms), ...Object.keys(GUIA_TESE.siglas)])].map((key) => [
+      key, { titulo: key, nome: INDICE_TESE.acronyms[key], ...GUIA_TESE.siglas[key] }
     ])),
     ...Object.fromEntries(Object.entries(GUIA_TESE.casos).map(([key, entry]) => [
       key, { titulo: key, ...entry, anchor: INDICE_TESE.caseSections[entry.secao] }
@@ -62,56 +107,106 @@ const formulaBySymbol = {
   'τzero': 'eq:fund-variacao-bruta', cclip: 'eq:fund-clip',
   NBi: 'eq:fund-nb', TVi: 'eq:fund-tv', SSi: 'eq:fund-ss',
   'τtv': 'eq:fund-ss', ceff: 'eq:fund-ss', Wi: 'eq:met-janela', '|Wi|': 'eq:met-janela',
+  W10: 'eq:met-janela', '|W10|': 'eq:met-janela',
+  'PI2,J': 'eq:fund-perfil-indicador', 'PI3,J': 'eq:fund-perfil-indicador',
+  'NB~I2,J': 'eq:fund-perfil-indicador', 'TV~I2,J': 'eq:fund-perfil-indicador', 'TV~I3,J': 'eq:fund-perfil-indicador',
+  'NBI3,jun': 'eq:fund-indicador-nb-tv', 'NBI3,jul': 'eq:fund-indicador-nb-tv',
+  'TVI3,jun': 'eq:fund-indicador-nb-tv', 'TVI3,jul': 'eq:fund-indicador-nb-tv',
   nmin: 'eq:met-janela', 'τi': 'eq:met-piso',
-  'q25,i': 'eq:met-quantis', 'q75,i': 'eq:met-quantis'
+  Q25: 'eq:met-piso', Q75: 'eq:met-quantis',
+  q25: 'eq:met-quantis', q75: 'eq:met-quantis', 'q25,i': 'eq:met-quantis', 'q75,i': 'eq:met-quantis'
 };
+const qualisTable = guideTable('tab:intro-producao');
+const triangulationTables = new Set(['tab:res-triangulacao-itens-t1', 'tab:res-triangulacao-itens-t2'].map(guideTable));
 const workspace = $('.workspace');
+const reader = $('#leitura');
+const skipLink = $('.skip-link');
+const readingProgress = $('.reading-progress');
 const bookChapters = $('#book-chapters');
 const chapters = $$('#book-chapters > .chapter');
+const chaptersById = new Map(chapters.map((article) => [article.id, article]));
 const lineNumbers = $('#line-numbers');
+const lineComments = $('#line-comments');
 const lineToggle = $('#toggle-lines');
 const readingMarker = $('#reading-marker');
 const readingMarkStatus = $('#reading-mark-status');
 const resumeReading = $('#resume-reading');
 const lineBlockSelector = 'p, li, h2, h3, h4, h5, .thebibliography dd';
 const readingMarkKey = 'granulify-webbook:reading-mark';
+const annotationKeyPrefix = 'granulify-webbook:annotation:';
+const annotationHashPrefix = 'trecho:';
+const reviewPage = $('#anotacoes');
+const reviewLink = $('#open-review');
+const reviewCopy = $('#copy-review');
+const reviewCount = $('#review-count');
+const reviewList = $('#review-list');
+const reviewEmpty = $('#review-empty');
+const reviewFeedback = $('#review-feedback');
+const reviewFallback = $('#review-fallback');
 const quotePopup = $('#quote-popup');
+const quoteTitle = $('#quote-title');
 const quoteContext = $('#quote-context');
 const quotePreview = $('#quote-preview');
 const quoteCopy = $('#copy-quote');
 const quoteFeedback = $('#quote-feedback');
 const quoteFallback = $('#quote-fallback');
+const quoteHighlight = $('#toggle-highlight');
+const quoteCommentToggle = $('#open-quote-comment');
+const quoteCommentForm = $('#quote-comment-form');
+const quoteComment = $('#quote-comment');
+const quoteCommentRemove = $('#remove-quote-comment');
+const quoteCommentPicker = $('#quote-comment-picker');
+const quoteComments = $('#quote-comments');
 const links = $$('#navigation .chapter-link');
 const panels = { contents: $('#contents'), guide: $('#guide') };
 const drawerButtons = { contents: $('#open-contents'), guide: $('#open-guide') };
 const detail = $('#guide-detail');
+const entryPopup = $('#entry-popup');
 const filter = $('#guide-filter');
 const searchDialog = $('#search-dialog');
+const searchButton = $('#open-search');
 const searchInput = $('#search-input');
+const tutorialButton = $('#open-tutorial');
+const tutorialDialog = $('#tutorial-dialog');
+const tutorialSteps = $$('.tutorial-step', tutorialDialog);
+const tutorialProgress = $('#tutorial-progress');
+const tutorialBack = $('#tutorial-back');
+const tutorialNext = $('#tutorial-next');
+const tutorialSeenKey = 'granulify-webbook:tutorial-seen';
 const guideList = $('#guide-list');
-const mobile = window.matchMedia('(max-width: 1060px)');
+const guideTabs = $$('.guide-tabs button');
 const narrowContents = window.matchMedia('(max-width: 760px)');
 const glossaryPriority = ['GSM', 'GCS', 'NB', 'TV', 'SS', 'CNS'];
 const culture = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 let chapter;
 let category = 'siglas';
 let contentsCollapsed = false;
-let linesVisible = false;
+let linesVisible = !lineNumbers.hidden;
 let lineNumbersFrame = 0;
 let numberedLines = [];
 let readingMark = loadReadingMark();
+const annotations = loadAnnotations() || [];
+const sessionAnnotationKeys = new Set();
+let annotationRanges = new Map();
+let reviewText = '';
+let commentButtons = new Map();
 let activeQuote;
+let entryAnchor;
 let quoteTimer = 0;
 let selectingWithMouse = false;
 let openDrawer;
 let focusBeforeDrawer;
 let searchIndex;
 let scrollQueued = false;
+let tutorialStep = 0;
 
 const searchEntries = Object.entries(entries).flatMap(([type, values]) =>
   Object.entries(values).map(([key, entry]) => ({
     type, key, entry,
-    text: normalize([entry.titulo, entry.nome, entry.resumo, entry.group,
+    text: normalize([entry.titulo, entry.nome, entry.resumo, entry.group, entry.evidencias?.comparison,
+      ...(entry.evidencias?.teams.flatMap(({ team, evidence }) => [team, evidence]) || []),
+      ...(entry.simbolos?.flatMap(([symbol]) => [symbol, symbol.normalize('NFKC')]) || []),
+      ...(type === 'formulas' ? Object.keys(formulaBySymbol).filter((symbol) => formulaBySymbol[symbol] === key) : []),
       entry.number ? `equação ${entry.number} fórmula ${entry.number}` : ''].filter(Boolean).join(' '))
   }))
 );
@@ -126,7 +221,10 @@ function updateContentsLayout() {
 
 function setDrawer(name, { restore = true, focus = true } = {}) {
   if (openDrawer === name) return;
-  if (name) closeQuote();
+  if (name) {
+    closeQuote();
+    closeEntryPopup({ restore: false });
+  }
   if (!openDrawer && name) focusBeforeDrawer = document.activeElement;
   const previous = openDrawer;
   openDrawer = name;
@@ -151,7 +249,14 @@ function relatedButton(key, label, type = 'formulas') {
   return button;
 }
 
-function guideItem(type, key, entry) {
+function guideIcon(type) {
+  const icon = element('span', 'guide-icon');
+  icon.dataset.icon = type;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+function guideItem({ type, key, entry }) {
   const item = element(entry.href ? 'a' : 'button', 'guide-item');
   if (entry.href) {
     item.href = entry.href;
@@ -161,50 +266,65 @@ function guideItem(type, key, entry) {
     item.dataset.category = type;
     item.dataset.entry = key;
   }
-  if (type !== 'conceitos') {
-    const identifier = entry.href ? entry.titulo : (entry.number ?? key);
+  if (type === 'conceitos') {
+    item.append(guideIcon(type));
+  } else {
+    const identifier = entry.href ? entry.titulo : (entry.number ?? entry.code ?? key);
     item.append(element('span', 'entry-icon', String(identifier)));
   }
   const text = element('span', 'entry-label');
   if (entry.nome) text.append(element('span', 'entry-definition', entry.nome));
   else text.append(element('strong', '', entry.titulo));
+  if (entry.code && codeLabels.get(entry.code.toUpperCase()) > 1) {
+    text.append(element('span', 'entry-context', entry.group));
+  }
   item.append(text);
   return item;
+}
+
+function guideGroup(title, type, items) {
+  const group = element('details', 'guide-group');
+  const summary = element('summary');
+  summary.append(guideIcon(type), title);
+  group.append(summary, ...items);
+  return group;
 }
 
 function showList() {
   const query = normalize(tidy(filter.value));
   const code = codeAliases[query.toUpperCase()] || query.toUpperCase();
-  const exactCode = category === 'siglas' && Object.hasOwn(codes, code);
-  let choices = searchEntries.filter((item) =>
-    item.type === category && (exactCode ? item.key === code : item.text.includes(query)));
+  const exactCode = category === 'siglas' && codeLabels.has(code);
+  const terms = query.split(' ');
+  const choices = searchEntries.filter((item) =>
+    item.type === category && (exactCode ? item.entry.code?.toUpperCase() === code : terms.every((term) => item.text.includes(term))));
   guideList.replaceChildren();
-  if (!query && category === 'siglas') {
-    guideList.append(element('h3', 'list-heading', 'Casos e produtos'));
-    for (const item of choices.filter(({ entry }) => entry.secao)) {
-      guideList.append(guideItem(item.type, item.key, item.entry));
-    }
-    const codeList = element('details', 'guide-codes');
-    codeList.append(element('summary', '', 'Códigos da pesquisa'));
-    for (const group of Object.keys(GUIA_TESE.codigos)) {
-      codeList.append(element('h3', 'list-heading', group));
-      for (const item of choices.filter(({ entry }) => entry.group === group)) {
-        codeList.append(guideItem(item.type, item.key, item.entry));
-      }
-    }
-    guideList.append(codeList);
-    choices = choices.filter(({ entry }) => !entry.secao && !entry.group);
-    const priority = (key) => glossaryPriority.indexOf(key) + 1 || 99;
-    choices.sort((a, b) => priority(a.key) - priority(b.key) || a.key.localeCompare(b.key, 'pt-BR'));
+  if (query) {
+    const title = `${choices.length} ${choices.length === 1 ? 'resultado' : 'resultados'}`;
+    guideList.append(element('h3', 'list-heading', title), ...choices.map(guideItem));
+    if (!choices.length) guideList.append(element('p', 'empty', 'Nenhuma entrada encontrada.'));
+    return;
   }
-  const title = query ? `${choices.length} ${choices.length === 1 ? 'resultado' : 'resultados'}`
-    : {
-      siglas: 'Siglas da tese', formulas: 'Equações numeradas', conceitos: 'Conceitos da pesquisa',
+  if (category !== 'siglas') {
+    const title = {
+      formulas: 'Equações numeradas', conceitos: 'Conceitos da pesquisa',
       tabelas: 'Tabelas da tese', figuras: 'Figuras da tese'
     }[category];
-  guideList.append(element('h3', 'list-heading', title));
-  if (!choices.length) guideList.append(element('p', 'empty', 'Nenhuma entrada encontrada.'));
-  for (const item of choices) guideList.append(guideItem(item.type, item.key, item.entry));
+    guideList.append(guideGroup(title, category, choices.map(guideItem)));
+    return;
+  }
+  const cases = choices.filter(({ entry }) => entry.secao);
+  const researchCodes = Object.keys(GUIA_TESE.codigos).flatMap((group) => {
+    const items = choices.filter(({ entry }) => entry.group === group);
+    return items.length ? [element('h3', 'list-heading', group), ...items.map(guideItem)] : [];
+  });
+  const priority = (key) => glossaryPriority.indexOf(key) + 1 || 99;
+  const acronyms = choices.filter(({ entry }) => !entry.secao && !entry.group)
+    .sort((a, b) => priority(a.key) - priority(b.key) || a.key.localeCompare(b.key, 'pt-BR'));
+  guideList.append(
+    guideGroup('Casos e produtos', 'casos', cases.map(guideItem)),
+    guideGroup('Códigos da pesquisa', 'codigos', researchCodes),
+    guideGroup('Siglas da tese', 'siglas', acronyms.map(guideItem))
+  );
 }
 
 function chooseCategory(type) {
@@ -217,7 +337,7 @@ function chooseCategory(type) {
     tabelas: 'Filtrar tabelas…',
     figuras: 'Filtrar figuras…'
   }[category];
-  $$('.guide-tabs button').forEach((button) =>
+  guideTabs.forEach((button) =>
     button.setAttribute('aria-pressed', String(button.dataset.category === category)));
   detail.hidden = true;
   guideList.hidden = false;
@@ -253,26 +373,93 @@ function addSimulator(card) {
   card.append(form);
 }
 
-function showEntry(type, key) {
+function closeEntryPopup({ restore = true } = {}) {
+  if (!entryAnchor) return;
+  const anchor = entryAnchor;
+  entryAnchor = undefined;
+  entryPopup.hidden = true;
+  if (anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'false');
+  if (restore && anchor.getClientRects().length) anchor.focus({ preventScroll: true });
+}
+
+function positionEntryPopup() {
+  if (!entryAnchor) return;
+  const margin = 12;
+  const gap = 8;
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  const toolbarBottom = $('.masthead').getBoundingClientRect().bottom;
+  const topEdge = toolbarBottom + margin;
+  const bottomEdge = height - margin;
+  const rect = entryAnchor.getBoundingClientRect();
+  if (!rect.width || (entryAnchor !== searchButton && rect.bottom <= toolbarBottom) || rect.top >= height) {
+    closeEntryPopup({ restore: false });
+    return;
+  }
+
+  entryPopup.style.maxHeight = `${Math.max(0, bottomEdge - topEdge)}px`;
+  const naturalHeight = entryPopup.offsetHeight;
+  const above = rect.top - gap - topEdge;
+  const below = bottomEdge - rect.bottom - gap;
+  const placeAbove = above >= naturalHeight || above >= below;
+  const available = placeAbove ? above : below;
+  if (available >= 160 && available < naturalHeight) entryPopup.style.maxHeight = `${available}px`;
+
+  const popupHeight = entryPopup.offsetHeight;
+  const popupWidth = entryPopup.offsetWidth;
+  const top = placeAbove ? rect.top - gap - popupHeight : rect.bottom + gap;
+  const left = rect.left + (rect.width - popupWidth) / 2;
+  entryPopup.style.top = `${Math.max(topEdge, Math.min(top, bottomEdge - popupHeight))}px`;
+  entryPopup.style.left = `${Math.max(margin, Math.min(left, width - popupWidth - margin))}px`;
+}
+
+function definitionLink(label, anchor) {
+  const link = element('a', 'definition-source', label);
+  link.href = '#' + anchor;
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    closeEntryPopup({ restore: false });
+    setDrawer(undefined, { restore: false });
+    goTo(anchor);
+  });
+  return link;
+}
+
+function showEntry(type, key, anchor) {
   const entry = entries[type]?.[key];
   if (!entry) return;
-  if (category !== type) chooseCategory(type);
+  if (!anchor && category !== type) chooseCategory(type);
   const card = element('section', 'definition-card');
   const labels = { formulas: `Equação ${entry.number}`, siglas: 'Sigla', conceitos: 'Conceito' };
   const label = entry.tipo || entry.group || labels[type];
   const cardTop = element('div', 'definition-top');
   const close = element('button', 'definition-close', '×');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Voltar à lista do guia');
+  close.setAttribute('aria-label', anchor ? 'Fechar explicação' : 'Voltar à lista do guia');
   close.addEventListener('click', () => {
+    if (anchor) {
+      closeEntryPopup();
+      return;
+    }
     detail.hidden = true;
     guideList.hidden = false;
     filter.focus({ preventScroll: true });
   });
   cardTop.append(element('p', 'definition-kicker', label), close);
-  card.append(cardTop, element('h3', '', entry.titulo));
+  const title = element('h3', '', entry.titulo);
+  if (anchor) title.id = 'entry-popup-title';
+  card.append(cardTop, title);
   if (entry.nome) card.append(element('p', 'definition-name', entry.nome));
   if (entry.resumo) card.append(element('p', 'definition-summary', entry.resumo));
+  if (entry.evidencias) {
+    const { comparison, teams } = entry.evidencias;
+    card.append(element('h4', '', 'Evidências da triangulação'), element('p', 'definition-summary', comparison));
+    for (const { team, evidence, limit, anchor } of teams) {
+      const trail = element('section', 'definition-trail');
+      trail.append(element('h4', '', team), element('p', 'definition-summary', evidence),
+        element('p', 'definition-note', limit), definitionLink(`Ver item na trilha de ${team}`, anchor));
+      card.append(trail);
+    }
+  }
   if (entry.passos) {
     const list = element('ol', 'formula-steps');
     for (const step of entry.passos) list.append(element('li', '', step));
@@ -306,21 +493,29 @@ function showEntry(type, key) {
     }
     card.append(related);
   }
-  if (entry.anchor) {
-    const link = element('a', 'definition-source', 'Localizar no texto');
-    link.href = '#' + entry.anchor;
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      setDrawer(undefined, { restore: false });
-      goTo(entry.anchor);
-    });
-    card.append(link);
+  if (entry.fontes?.length) {
+    const sources = element('div', 'definition-references');
+    for (const [label, anchor] of entry.fontes) sources.append(definitionLink(label, anchor));
+    card.append(sources);
+  }
+  if (entry.anchor) card.append(definitionLink('Localizar no texto', entry.anchor));
+  if (anchor) {
+    closeEntryPopup({ restore: false });
+    closeQuote();
+    entryAnchor = anchor;
+    if (anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'true');
+    entryPopup.replaceChildren(card);
+    entryPopup.hidden = false;
+    entryPopup.scrollTop = 0;
+    positionEntryPopup();
+    if (!entryPopup.hidden) close.focus({ preventScroll: true });
+    return;
   }
   detail.replaceChildren(card);
   detail.hidden = false;
   guideList.hidden = true;
-  if (mobile.matches) setDrawer('guide');
   panels.guide.scrollTop = 0;
+  close.focus({ preventScroll: true });
 }
 
 function escapePattern(value) {
@@ -328,13 +523,40 @@ function escapePattern(value) {
 }
 
 const termPatterns = [
-  ['siglas', [...Object.keys(entries.siglas), ...Object.keys(codeAliases)], 'gu'],
+  ['siglas', [...new Set(Object.entries(entries.siglas).map(([key, entry]) => entry.code ?? key)), ...Object.keys(codeAliases)], 'gu'],
   ['conceitos', Object.keys(entries.conceitos).filter((key) => key !== 'regime'), 'giu']
 ].map(([type, keys, flags]) => [type, new RegExp(
   '(^|[^\\p{L}\\p{N}_])(' + keys.sort((a, b) => b.length - a.length)
     .map((key) => escapePattern(key).replaceAll(' ', '\\s+')).join('|') +
     ')(?![\\p{L}\\p{N}_])', flags
 )]);
+
+const blockAChapters = new Set(['capitulo-6', 'capitulo-7', 'capitulo-8', 'capitulo-9', 'apendice-d']);
+
+function termEntryKey(article, node, type, label) {
+  if (type === 'conceitos') return label.toLocaleLowerCase('pt-BR');
+  const code = codeAliases[label] || label;
+  const classificationKey = `triangulacao:${code}`;
+  if (Object.hasOwn(codes, classificationKey)) {
+    if (article.id !== 'apendice-d') return null;
+    const cell = node.parentElement.closest('td');
+    if (cell?.cellIndex !== 3 || !triangulationTables.has(cell.closest('table'))) return null;
+    const rowLabel = tidy(cell.textContent).split(' (', 1)[0];
+    const rowKey = `triangulacao:${rowLabel}`;
+    return Object.hasOwn(codes, rowKey) ? rowKey : classificationKey;
+  }
+  const qualisKey = `qualis:${code}`;
+  if (Object.hasOwn(codes, qualisKey) && node.parentElement.closest('table') === qualisTable) return qualisKey;
+  if (codes[code]?.evidencias && !blockAChapters.has(article.id)) return null;
+  const formKey = `formulario:${code}`;
+  if (!Object.hasOwn(codes, formKey)) return code;
+  const block = node.parentElement.closest('p, td, th, li');
+  const context = normalize(tidy(block?.textContent || ''));
+  if (article.id === 'capitulo-7' || context.includes(`${code.toLowerCase()} do questionario`)) return formKey;
+  if (Object.hasOwn(codes, code) &&
+      (article.id === 'capitulo-3' || context.includes('criterios') || context.includes('mapeamento'))) return code;
+  return null;
+}
 
 function markText(root, type, pattern) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -354,17 +576,20 @@ function markText(root, type, pattern) {
     for (const match of node.data.matchAll(new RegExp(pattern.source, pattern.flags))) {
       const [, prefix, term] = match;
       const label = tidy(term);
-      const key = type === 'conceitos' ? label.toLocaleLowerCase('pt-BR') : codeAliases[label] || label;
+      const key = termEntryKey(root, node, type, label);
+      if (!key) continue;
       const start = match.index + prefix.length;
       fragment.append(node.data.slice(offset, start));
       const button = element('button', 'term term-' + type, term);
       button.type = 'button';
       button.dataset.category = type;
       button.dataset.entry = key;
-      button.setAttribute('aria-label', 'Consultar ' + label + ' no guia');
+      const context = codeLabels.get(label.toUpperCase()) > 1 ? ' — ' + entries[type][key].group : '';
+      button.setAttribute('aria-label', `Consultar ${label}${context} no guia`);
       fragment.append(button);
       offset = start + term.length;
     }
+    if (!offset) continue;
     fragment.append(node.data.slice(offset));
     node.replaceWith(fragment);
   }
@@ -442,7 +667,7 @@ function enhanceChapter(article) {
   for (const [type, pattern] of termPatterns) markText(article, type, pattern);
   for (const math of $$('math[display="inline"]', article)) {
     const symbol = math.textContent.replace(/[\s\u2061]/g, '');
-    const key = formulaBySymbol[symbol];
+    const key = formulaBySymbol[symbol] || formulaBySymbol[symbol.split(/[=≈<>≤≥]/, 1)[0]];
     if (!key || math.closest('a, button')) continue;
     const formula = entries.formulas[key];
     const button = element('button', 'term inline-math');
@@ -488,6 +713,11 @@ function enhanceChapter(article) {
       frame.append(actions);
     }
   }
+  for (const trigger of $$('[data-entry]', article)) {
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-controls', 'entry-popup');
+  }
 }
 
 function setChapter(active) {
@@ -500,6 +730,7 @@ function setChapter(active) {
   for (const article of chapters) article.hidden = article !== chapter;
   $('#inicio').hidden = chapter.id !== 'capitulo-1';
   enhanceChapter(chapter);
+  updateAnnotations();
   updateTableOverflow();
   const index = chapters.indexOf(chapter);
   for (const [i, link] of links.entries()) {
@@ -526,6 +757,12 @@ function setChapter(active) {
     link.href = '#' + neighbor.id;
     link.append(element('span', '', label), element('strong', '', neighbor.dataset.title));
     $('#pagination').append(link);
+  }
+  if (index === chapters.length - 1) {
+    const review = element('a', 'pagination-link');
+    review.href = '#anotacoes';
+    review.append(element('strong', '', 'Revisar anotações'));
+    $('#pagination').append(review);
   }
   document.title = chapter.dataset.title + ' · Granulify Webbook';
   queueLineNumbers();
@@ -683,7 +920,7 @@ function restoreReadingMark() {
   const target = document.getElementById(mark.chapter);
   closeQuote();
   setDrawer(undefined, { restore: false });
-  setChapter(target);
+  showReader(target);
   history.replaceState(history.state, '', '#' + target.id);
   requestAnimationFrame(() => {
     if (chapter !== target || readingMark !== mark) return;
@@ -730,20 +967,155 @@ function renderLineNumbers() {
 }
 
 function queueLineNumbers() {
-  if ((!linesVisible && !readingMark) || lineNumbersFrame) return;
+  if (lineNumbersFrame) return;
   lineNumbersFrame = requestAnimationFrame(() => {
     lineNumbersFrame = 0;
+    if (!reviewPage.hidden) return;
     if (linesVisible && chapter) renderLineNumbers();
     else paintReadingMark();
+    renderLineComments();
   });
 }
 
-function sectionAt(range, start) {
+function loadAnnotations() {
+  try {
+    const saved = [];
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(annotationKeyPrefix)) continue;
+      let item;
+      try { item = JSON.parse(localStorage.getItem(key)); } catch { continue; }
+      if (item && typeof item.chapter === 'string' && Number.isSafeInteger(item.start) && item.start >= 0 &&
+          typeof item.text === 'string' && item.text.trim() &&
+          typeof item.highlighted === 'boolean' && typeof item.comment === 'string' && (item.highlighted || item.comment)) {
+        saved.push(item);
+      }
+    }
+    return saved;
+  } catch { /* O armazenamento pode estar bloqueado em arquivos locais. */ }
+  return null;
+}
+
+function annotationId(item) {
+  return `${item.chapter}:${item.start}:${item.text.length}`;
+}
+
+function annotationKey(item) {
+  return annotationKeyPrefix + annotationId(item);
+}
+
+function syncStoredAnnotations() {
+  const saved = loadAnnotations();
+  if (!saved) return;
+  const sessionItems = annotations.filter((item) => sessionAnnotationKeys.has(annotationKey(item)));
+  annotations.splice(0, annotations.length,
+    ...saved.filter((item) => !sessionAnnotationKeys.has(annotationKey(item))), ...sessionItems);
+}
+
+function resolveAnnotation(item, text, nodes) {
+  let { start } = item;
+  if (!text.startsWith(item.text, start)) {
+    start = text.indexOf(item.text);
+    if (start === -1 || text.indexOf(item.text, start + 1) !== -1) return null;
+  }
+  const end = start + item.text.length;
+  const range = document.createRange();
+  let offset = 0;
+  for (const node of nodes) {
+    const next = offset + node.length;
+    if (start >= offset && start < next) range.setStart(node, start - offset);
+    if (end <= next) {
+      range.setEnd(node, end - offset);
+      return { start, range };
+    }
+    offset = next;
+  }
+  return null;
+}
+
+function resolveChapterAnnotations(article, items) {
+  const anchors = new Map();
+  if (!items.length) return anchors;
+  const text = article.textContent;
+  const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+  for (const item of items) {
+    const anchor = resolveAnnotation(item, text, nodes);
+    if (anchor) anchors.set(item, anchor);
+  }
+  return anchors;
+}
+
+function updateAnnotations() {
+  const saved = annotations.filter((item) => item.chapter === chapter.id);
+  annotationRanges = resolveChapterAnnotations(chapter, saved);
+  const highlights = [];
+  const comments = [];
+  for (const [item, { range }] of annotationRanges) {
+    if (item.highlighted) highlights.push(range);
+    if (item.comment) comments.push(range);
+  }
+  if (CSS.highlights && typeof Highlight === 'function') {
+    CSS.highlights.set('quote-highlight', new Highlight(...highlights));
+    CSS.highlights.set('quote-comment', new Highlight(...comments));
+  }
+  bookChapters.classList.toggle('with-comments', comments.length > 0);
+  queueLineNumbers();
+}
+
+function renderLineComments() {
+  const comments = [...annotationRanges].filter(([item]) => item.comment)
+    .sort(([a, first], [b, second]) => first.start - second.start || a.text.length - b.text.length);
+  const focused = [...commentButtons].find(([, button]) => button === document.activeElement)?.[0];
+  commentButtons = new Map();
+  lineComments.hidden = !comments.length;
+  if (!comments.length) {
+    lineComments.replaceChildren();
+    return;
+  }
+  const top = bookChapters.getBoundingClientRect().top;
+  const lines = linesVisible ? numberedLines : measureChapterLines().map(({ center }) => ({ center: center - top }));
+  const groups = new Map();
+  for (const [item, { range }] of comments) {
+    const rect = [...range.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
+    if (!rect) continue;
+    const center = rect.top + rect.height / 2 - top;
+    let index = -1;
+    let distance = rect.height / 2;
+    for (const [i, line] of lines.entries()) {
+      const difference = Math.abs(line.center - center);
+      if (difference > distance) continue;
+      index = i;
+      distance = difference;
+    }
+    const key = index >= 0 ? index : `y:${Math.round(center)}`;
+    if (!groups.has(key)) groups.set(key, { index, center: lines[index]?.center ?? center, items: [] });
+    groups.get(key).items.push(item);
+  }
+  const gutter = document.createDocumentFragment();
+  for (const { index, center, items } of [...groups.values()].sort((a, b) => a.center - b.center)) {
+    const button = element('button', 'line-comment');
+    button.type = 'button';
+    button.style.top = `${center}px`;
+    const label = items.length === 1 ? 'Abrir comentário' : `Abrir ${items.length} comentários`;
+    button.title = index >= 0 && linesVisible ? `${label} da linha ${index + 1}` : label;
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'quote-popup');
+    button.addEventListener('click', () => openSavedComment(items[0], items));
+    for (const item of items) commentButtons.set(item, button);
+    gutter.append(button);
+  }
+  lineComments.replaceChildren(gutter);
+  commentButtons.get(focused)?.focus({ preventScroll: true });
+}
+
+function sectionAt(article, range, start) {
   const point = range.cloneRange();
   point.collapse(start);
   const boundary = document.createRange();
   const path = [];
-  for (const heading of $$('h3.sectionHead, h4.subsectionHead, h5.subsubsectionHead', chapter)) {
+  for (const heading of $$('h3.sectionHead, h4.subsectionHead, h5.subsubsectionHead', article)) {
     boundary.selectNode(heading);
     boundary.collapse(true);
     const order = point.compareBoundaryPoints(Range.START_TO_START, boundary);
@@ -761,22 +1133,30 @@ function sectionAt(range, start) {
   return path.length ? `Seção ${path.filter(Boolean).join(' › ')}` : 'Abertura';
 }
 
+function chapterTitle(article) {
+  return [article.dataset.badge, article.dataset.title].filter(Boolean).join(' — ');
+}
+
+function quoteSection(article, range) {
+  const start = sectionAt(article, range, true);
+  const end = sectionAt(article, range, false);
+  return start === end ? start : `${start} até ${end}`;
+}
+
 function quoteReference(range) {
-  const start = sectionAt(range, true);
-  const end = sectionAt(range, false);
-  const title = [chapter.dataset.badge, chapter.dataset.title].filter(Boolean).join(' — ');
-  const sections = start === end ? start : `${start} até ${end}`;
   const numbers = measureChapterLines(range).flatMap((line, index) => line.selected ? [index + 1] : []);
   let lines = 'Trecho fora da numeração de linhas do webbook';
   if (numbers.length === 1) lines = `Linha ${numbers[0]} do webbook`;
   if (numbers.length > 1) lines = `Linhas ${numbers[0]}–${numbers.at(-1)} do webbook`;
-  return [title, sections, lines].join('\n');
+  return [chapterTitle(chapter), quoteSection(chapter, range), lines].join('\n');
 }
 
-function closeQuote() {
+function closeQuote({ restore = false } = {}) {
   clearTimeout(quoteTimer);
+  const button = restore ? commentButtons.get(activeQuote?.returnTo) : undefined;
   activeQuote = undefined;
   quotePopup.hidden = true;
+  button?.focus({ preventScroll: true });
 }
 
 function positionQuote() {
@@ -786,20 +1166,22 @@ function positionQuote() {
   const topEdge = Math.max(margin, $('.masthead').getBoundingClientRect().bottom + margin);
   const rect = [...activeQuote.range.getClientRects()].findLast((box) =>
     box.width > 0 && box.height > 0 && box.bottom > topEdge && box.top < height);
-  quotePopup.hidden = !rect;
-  if (!rect) return;
+  const editing = document.activeElement === quoteComment && !quotePopup.hidden;
+  quotePopup.hidden = !rect && !editing;
+  if (quotePopup.hidden) return;
   quotePopup.style.maxHeight = `${height - topEdge - margin}px`;
   const { offsetWidth, offsetHeight } = quotePopup;
-  const below = rect.bottom + margin;
-  const above = rect.top - offsetHeight - margin;
+  const below = rect ? rect.bottom + margin : height;
+  const above = rect ? rect.top - offsetHeight - margin : topEdge;
   const top = below + offsetHeight <= height - margin ? below : Math.max(topEdge, above);
-  const left = Math.max(margin, Math.min(rect.left, width - offsetWidth - margin));
+  const left = Math.max(margin, Math.min(rect?.left ?? quotePopup.offsetLeft, width - offsetWidth - margin));
   quotePopup.style.top = `${top}px`;
   quotePopup.style.left = `${left}px`;
 }
 
 function updateQuote() {
-  if (selectingWithMouse || openDrawer || searchDialog.open) return;
+  if (!chapter || !reviewPage.hidden || selectingWithMouse || entryAnchor || openDrawer || searchDialog.open || tutorialDialog.open ||
+      (activeQuote && quotePopup.contains(document.activeElement))) return;
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
   const text = selection?.toString();
@@ -809,11 +1191,84 @@ function updateQuote() {
   }
   if (activeQuote && range.compareBoundaryPoints(Range.START_TO_START, activeQuote.range) === 0 &&
       range.compareBoundaryPoints(Range.END_TO_END, activeQuote.range) === 0) return;
-  activeQuote = { range: range.cloneRange(), text };
-  quoteContext.textContent = quoteReference(range);
-  quotePreview.textContent = text;
+  const prefix = document.createRange();
+  prefix.setStart(chapter, 0);
+  prefix.setEnd(range.startContainer, range.startOffset);
+  const start = prefix.toString().length;
+  const selected = range.toString();
+  const annotation = [...annotationRanges].find(([item, anchor]) => anchor.start === start && item.text === selected)?.[0];
+  showQuote({ range: range.cloneRange(), text, start, annotation });
+}
+
+function showQuote(quote) {
+  activeQuote = quote;
+  quoteTitle.textContent = quote.group ? 'Comentário no trecho' : 'Trecho selecionado';
+  quoteContext.textContent = quoteReference(quote.range);
+  quotePreview.textContent = quote.text;
   quoteFeedback.textContent = '';
   quoteFallback.hidden = true;
+  const group = quote.group || [];
+  quoteCommentPicker.hidden = group.length < 2;
+  quoteComments.replaceChildren(...group.map((item, index) => {
+    const option = element('option', '', `Comentário ${index + 1} · ${tidy(item.text).slice(0, 55)}`);
+    option.value = index;
+    option.selected = item === quote.annotation;
+    return option;
+  }));
+  updateQuoteActions();
+  quoteComment.value = quote.annotation?.comment || '';
+  showCommentEditor(Boolean(quote.group));
+  quotePopup.scrollTop = 0;
+}
+
+function openSavedComment(item, group, focus = true) {
+  const anchor = annotationRanges.get(item);
+  if (!anchor) return;
+  showQuote({ ...anchor, text: item.text, annotation: item, group, returnTo: item });
+  if (focus && !quotePopup.hidden) quoteComment.focus();
+}
+
+function updateQuoteActions() {
+  const annotation = activeQuote.annotation;
+  quoteHighlight.setAttribute('aria-pressed', String(Boolean(annotation?.highlighted)));
+  quoteHighlight.textContent = annotation?.highlighted ? 'Remover destaque' : 'Destacar';
+  quoteCommentToggle.textContent = annotation?.comment ? 'Editar comentário' : 'Comentar';
+  quoteCommentRemove.hidden = !annotation?.comment;
+}
+
+function showCommentEditor(open) {
+  quoteCommentForm.hidden = !open;
+  quoteCommentToggle.setAttribute('aria-expanded', String(open));
+  positionQuote();
+}
+
+function saveAnnotation(changes, message) {
+  const quote = activeQuote;
+  if (!quote) return;
+  const item = quote.annotation || {
+    chapter: chapter.id, start: quote.start, text: quote.range.toString(), highlighted: false, comment: ''
+  };
+  Object.assign(item, changes, { section: quoteSection(chapter, quote.range) });
+  if (item.highlighted || item.comment) {
+    if (!quote.annotation) annotations.push(item);
+    quote.annotation = item;
+  } else {
+    annotations.splice(annotations.indexOf(item), 1);
+    quote.annotation = undefined;
+  }
+  const key = annotationKey(item);
+  try {
+    if (quote.annotation) localStorage.setItem(key, JSON.stringify(item));
+    else localStorage.removeItem(key);
+    sessionAnnotationKeys.delete(key);
+  } catch {
+    sessionAnnotationKeys.add(key);
+    message += ' Alteração disponível apenas nesta sessão.';
+  }
+  updateAnnotations();
+  updateQuoteActions();
+  window.getSelection()?.removeAllRanges();
+  quoteFeedback.textContent = message;
   positionQuote();
 }
 
@@ -822,12 +1277,7 @@ function queueQuote() {
   quoteTimer = setTimeout(updateQuote, 120);
 }
 
-async function copyQuote() {
-  const quote = activeQuote;
-  if (!quote) return;
-  quoteCopy.focus({ preventScroll: true });
-  quoteContext.textContent = quoteReference(quote.range);
-  const payload = `${quoteContext.textContent}\n\n${quote.text}`;
+async function copyWithFallback(payload, fallback, button, isActive) {
   let copied = false;
   try {
     if (navigator.clipboard) {
@@ -835,40 +1285,172 @@ async function copyQuote() {
       copied = true;
     }
   } catch { /* A cópia pode estar indisponível na abertura local do HTML. */ }
-  if (activeQuote !== quote) return;
+  if (!isActive()) return null;
   if (!copied) {
-    quoteFallback.value = payload;
-    quoteFallback.hidden = false;
-    quoteFallback.focus({ preventScroll: true });
-    quoteFallback.select();
+    fallback.value = payload;
+    fallback.hidden = false;
+    fallback.focus({ preventScroll: true });
+    fallback.select();
     try { copied = document.execCommand('copy'); } catch { /* A seleção permite cópia manual. */ }
   }
   if (copied) {
-    if (document.activeElement === quoteFallback) quoteCopy.focus({ preventScroll: true });
-    quoteFallback.hidden = true;
+    if (document.activeElement === fallback) button.focus({ preventScroll: true });
+    fallback.hidden = true;
   }
+  return copied;
+}
+
+async function copyQuote() {
+  const quote = activeQuote;
+  if (!quote) return;
+  quoteCopy.focus({ preventScroll: true });
+  quoteContext.textContent = quoteReference(quote.range);
+  const payload = `${quoteContext.textContent}\n\n${quote.text}`;
+  const copied = await copyWithFallback(payload, quoteFallback, quoteCopy, () => activeQuote === quote);
+  if (copied === null) return;
   quoteFeedback.textContent = copied ? 'Trecho copiado.' : 'Use Ctrl+C ou ⌘C para copiar.';
   positionQuote();
+}
+
+function renderReview() {
+  const byChapter = new Map(chapters.map((article) => [article.id, []]));
+  let comments = 0;
+  let highlights = 0;
+  for (const item of annotations) {
+    if (!byChapter.has(item.chapter)) byChapter.set(item.chapter, []);
+    byChapter.get(item.chapter).push(item);
+    if (item.comment) comments += 1;
+    if (item.highlighted) highlights += 1;
+  }
+  const fragment = document.createDocumentFragment();
+  const report = ['Granulify · Anotações da revisão'];
+  let number = 0;
+  for (const [id, items] of byChapter) {
+    if (!items.length) continue;
+    const article = chaptersById.get(id);
+    if (article) enhanceChapter(article);
+    const anchors = article ? resolveChapterAnnotations(article, items) : new Map();
+    const title = article ? chapterTitle(article) : id;
+    const section = element('section', 'review-section');
+    const list = element('ul', 'review-items');
+    const reportItems = [];
+    section.append(element('h2', '', title), list);
+    items.sort((a, b) => (anchors.get(a)?.start ?? a.start) - (anchors.get(b)?.start ?? b.start) || a.text.length - b.text.length);
+    for (const item of items) {
+      const anchor = anchors.get(item);
+      const savedSection = typeof item.section === 'string' && item.section;
+      const context = anchor ? quoteSection(article, anchor.range)
+        : [savedSection, 'Trecho não localizado nesta versão'].filter(Boolean).join(' · ');
+      const type = item.comment ? (item.highlighted ? 'Comentário e destaque' : 'Comentário') : 'Destaque';
+      const excerpt = item.text.trim();
+      const row = element('li', 'review-item');
+      row.toggleAttribute('data-highlighted', item.highlighted);
+      const label = element('div', 'review-context');
+      label.append(element('strong', 'review-type', type), ` · ${context}`);
+      row.append(label, element('blockquote', 'review-quote', excerpt));
+      if (item.comment) row.append(element('p', 'review-comment', item.comment));
+      if (anchor) {
+        const link = element('a', 'review-source', 'Ver trecho');
+        link.href = '#' + annotationHashPrefix + annotationId(item);
+        row.append(link);
+      }
+      list.append(row);
+      const entry = [`${++number}. ${type} — ${context}`, `“${excerpt}”`];
+      if (item.comment) entry.push(`Comentário\n${item.comment}`);
+      reportItems.push(entry.join('\n'));
+    }
+    fragment.append(section);
+    report.push(`${title}\n\n${reportItems.join('\n\n')}`);
+  }
+  reviewList.replaceChildren(fragment);
+  const empty = !annotations.length;
+  reviewText = empty ? '' : report.join('\n\n');
+  reviewCopy.disabled = empty;
+  reviewEmpty.hidden = !empty;
+  reviewCount.hidden = empty;
+  reviewCount.textContent = `${comments} ${comments === 1 ? 'comentário' : 'comentários'} · ${highlights} ${highlights === 1 ? 'destaque' : 'destaques'}`;
+  reviewFeedback.textContent = '';
+  reviewFallback.hidden = true;
+}
+
+async function copyReview() {
+  const payload = reviewText;
+  if (!payload || reviewPage.hidden) return;
+  const copied = await copyWithFallback(payload, reviewFallback, reviewCopy,
+    () => !reviewPage.hidden && reviewText === payload);
+  if (copied === null) return;
+  reviewFeedback.textContent = copied ? 'Anotações copiadas. Agora você pode colá-las em uma mensagem.'
+    : 'Texto selecionado. Use Ctrl+C ou ⌘C para copiar.';
 }
 
 function updateProgress() {
   const available = document.documentElement.scrollHeight - window.innerHeight;
   const pct = available > 0 ? Math.min(1, Math.max(0, window.scrollY / available)) : 0;
   $('#progress').style.transform = `scaleX(${pct})`;
+  positionEntryPopup();
   positionQuote();
   scrollQueued = false;
 }
 
+function setReviewVisible(visible) {
+  reviewPage.hidden = !visible;
+  reader.hidden = visible;
+  readingProgress.hidden = visible;
+  lineToggle.hidden = visible;
+  skipLink.href = visible ? '#anotacoes' : '#leitura';
+  skipLink.textContent = visible ? 'Ir para as anotações' : 'Ir para o texto';
+  if (visible) reviewLink.setAttribute('aria-current', 'page');
+  else reviewLink.removeAttribute('aria-current');
+}
+
+function showReader(active) {
+  const returning = !reviewPage.hidden;
+  if (returning) setReviewVisible(false);
+  if (returning && active === chapter) {
+    links[chapters.indexOf(chapter)].setAttribute('aria-current', 'page');
+    document.title = chapter.dataset.title + ' · Granulify Webbook';
+    updateAnnotations();
+    updateTableOverflow();
+  }
+  setChapter(active);
+}
+
 function route() {
+  closeEntryPopup({ restore: false });
   let id = location.hash.slice(1);
   try { id = decodeURIComponent(id); } catch { id = ''; }
+  if (id === reviewPage.id) {
+    closeQuote();
+    setDrawer(undefined, { restore: false });
+    setReviewVisible(true);
+    $('#navigation [aria-current]')?.removeAttribute('aria-current');
+    document.title = 'Anotações · Granulify Webbook';
+    syncStoredAnnotations();
+    renderReview();
+    reviewPage.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    return;
+  }
+  const noteId = id.startsWith(annotationHashPrefix) ? id.slice(annotationHashPrefix.length) : '';
+  const note = noteId ? annotations.find((item) => annotationId(item) === noteId) : undefined;
+  const noteChapter = noteId ? chaptersById.get(noteId.split(':', 1)[0]) : undefined;
   const destination = document.getElementById(id);
-  const active = destination?.closest('.chapter') ||
+  const active = noteChapter || destination?.closest('.chapter') ||
     (id === 'leitura' && chapter) || $('#capitulo-1');
-  setChapter(active);
+  const fromReview = !reviewPage.hidden;
+  showReader(active);
   requestAnimationFrame(() => {
-    if (!id || id === 'inicio' || destination === active) {
+    if (!reviewPage.hidden || chapter !== active) return;
+    if (fromReview) reader.focus({ preventScroll: true });
+    if (noteChapter) {
+      const anchor = annotationRanges.get(note);
+      const rect = anchor && [...anchor.range.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
+      const offset = $('.masthead').getBoundingClientRect().bottom + 24;
+      window.scrollTo(0, rect ? window.scrollY + rect.top - offset : 0);
+    } else if (!id || id === 'inicio' || destination === active) {
       window.scrollTo(0, 0);
+    } else if (destination?.matches('tr')) {
+      destination.scrollIntoView({ block: 'start' });
     } else if (destination) {
       const visible = destination.closest('.table-figure') ||
         destination.closest('.formula-frame, h2, h3, h4, aside.footnote-text, figure, .table-scroll') || destination;
@@ -902,22 +1484,22 @@ function searchResults() {
   const query = normalize(tidy(searchInput.value));
   const results = $('#search-results');
   results.replaceChildren();
-  if (query.length < 2) {
+  const code = codeAliases[query.toUpperCase()] || query.toUpperCase();
+  const exactCode = codeLabels.has(code);
+  if (query.length < 2 && !exactCode) {
     results.append(element('p', 'empty', 'Digite pelo menos dois caracteres para buscar.'));
     return;
   }
   const tokens = query.split(' ');
   const matches = (text) => tokens.every((token) => text.includes(token));
-  const code = codeAliases[query.toUpperCase()] || query.toUpperCase();
-  const matchPriority = ({ key, entry }) => key === code ? 2 : Number(normalize(entry.titulo).includes(query));
-  const guide = searchEntries.filter(({ key, text }) => key === code || matches(text))
+  const matchPriority = ({ entry }) => entry.titulo === code ? 2 : Number(normalize(entry.titulo).includes(query));
+  const guide = searchEntries.filter(({ entry, text }) => exactCode ? entry.code?.toUpperCase() === code : matches(text))
     .sort((a, b) => matchPriority(b) - matchPriority(a))
     .slice(0, 5);
-  const passages = getSearchIndex().filter(({ normalized }) => matches(normalized))
+  const passages = (query.length >= 2 ? getSearchIndex() : []).filter(({ normalized }) => matches(normalized))
     .sort((a, b) => Number(b.heading) - Number(a.heading)).slice(0, 10);
   if (guide.length) {
-    results.append(element('h3', 'list-heading', 'No guia'));
-    for (const item of guide) results.append(guideItem(item.type, item.key, item.entry));
+    results.append(element('h3', 'list-heading', 'No guia'), ...guide.map(guideItem));
   }
   if (passages.length) {
     results.append(element('h3', 'list-heading', 'No texto'));
@@ -938,19 +1520,65 @@ function searchResults() {
 function openSearch() {
   if (searchDialog.open) return;
   closeQuote();
+  closeEntryPopup({ restore: false });
   setDrawer(undefined, { restore: false });
   searchDialog.showModal();
   searchInput.select();
   searchResults();
 }
 
+function hasSeenTutorial() {
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try {
+      if (window[storage].getItem(tutorialSeenKey) === '1') return true;
+    } catch { /* O armazenamento pode estar bloqueado em arquivos locais. */ }
+  }
+  return false;
+}
+
+function showTutorialStep(index) {
+  tutorialStep = index;
+  for (const [i, step] of tutorialSteps.entries()) step.hidden = i !== index;
+  tutorialProgress.textContent = `Etapa ${index + 1} de ${tutorialSteps.length}`;
+  tutorialBack.disabled = index === 0;
+  tutorialNext.textContent = index === tutorialSteps.length - 1 ? 'Concluir' : 'Avançar';
+  tutorialDialog.scrollTop = 0;
+  $('h3', tutorialSteps[index]).focus({ preventScroll: true });
+}
+
+function openTutorial() {
+  if (tutorialDialog.open || searchDialog.open) return;
+  closeQuote();
+  closeEntryPopup({ restore: false });
+  setDrawer(undefined, { restore: false });
+  tutorialDialog.showModal();
+  showTutorialStep(0);
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try {
+      window[storage].setItem(tutorialSeenKey, '1');
+      break;
+    } catch { /* Tenta o armazenamento da sessão se necessário. */ }
+  }
+}
+
 document.addEventListener('click', (event) => {
+  if (event.defaultPrevented) return;
   const trigger = event.target.closest('[data-entry]');
   if (trigger) {
-    if (searchDialog.open) searchDialog.close();
-    showEntry(trigger.dataset.category, trigger.dataset.entry);
+    const { category, entry } = trigger.dataset;
+    if (searchDialog.open) {
+      searchDialog.close();
+      showEntry(category, entry, searchButton);
+    } else if (entryPopup.contains(trigger)) {
+      showEntry(category, entry, entryAnchor);
+    } else if (entryAnchor === trigger) {
+      closeEntryPopup();
+    } else {
+      showEntry(category, entry, bookChapters.contains(trigger) ? trigger : undefined);
+    }
     return;
   }
+  if (!entryPopup.contains(event.target)) closeEntryPopup({ restore: false });
   const link = event.target.closest('a[href^="#"]');
   if (link) {
     if (searchDialog.open) searchDialog.close();
@@ -1018,20 +1646,30 @@ resumeReading.addEventListener('click', () => {
   restoreReadingMark();
   $('#leitura').focus({ preventScroll: true });
 });
+reviewCopy.addEventListener('click', copyReview);
 drawerButtons.guide.addEventListener('click', () => setDrawer(openDrawer === 'guide' ? undefined : 'guide'));
 $$('[data-close]').forEach((button) => button.addEventListener('click', () => setDrawer(undefined)));
 $('#drawer-backdrop').addEventListener('click', () => setDrawer(undefined));
-$('#open-search').addEventListener('click', openSearch);
+searchButton.addEventListener('click', openSearch);
+entryPopup.addEventListener('toggle', positionEntryPopup, true);
 $('[data-close-dialog]').addEventListener('click', () => searchDialog.close());
 $('#search-form').addEventListener('submit', (event) => event.preventDefault());
 searchInput.addEventListener('input', searchResults);
 searchDialog.addEventListener('click', (event) => { if (event.target === searchDialog) searchDialog.close(); });
+tutorialButton.addEventListener('click', openTutorial);
+$('#close-tutorial').addEventListener('click', () => tutorialDialog.close());
+$('#skip-tutorial').addEventListener('click', () => tutorialDialog.close());
+tutorialBack.addEventListener('click', () => showTutorialStep(tutorialStep - 1));
+tutorialNext.addEventListener('click', () => {
+  if (tutorialStep === tutorialSteps.length - 1) tutorialDialog.close();
+  else showTutorialStep(tutorialStep + 1);
+});
 
 document.addEventListener('selectionchange', queueQuote);
 document.addEventListener('pointerdown', (event) => {
   if (quotePopup.contains(event.target)) return;
   closeQuote();
-  selectingWithMouse = event.pointerType === 'mouse' && chapter.contains(event.target);
+  selectingWithMouse = event.pointerType === 'mouse' && Boolean(chapter?.contains(event.target));
 });
 for (const type of ['pointerup', 'pointercancel']) {
   window.addEventListener(type, () => {
@@ -1040,13 +1678,54 @@ for (const type of ['pointerup', 'pointercancel']) {
     queueQuote();
   });
 }
-$('#close-quote').addEventListener('click', closeQuote);
+$('#close-quote').addEventListener('click', () => closeQuote({ restore: true }));
 quoteCopy.addEventListener('click', copyQuote);
+quoteHighlight.addEventListener('click', () => {
+  const highlighted = !activeQuote?.annotation?.highlighted;
+  quoteHighlight.focus({ preventScroll: true });
+  saveAnnotation({ highlighted }, highlighted ? 'Trecho destacado.' : 'Destaque removido.');
+});
+quoteCommentToggle.addEventListener('click', () => {
+  const open = quoteCommentForm.hidden;
+  showCommentEditor(open);
+  if (open) quoteComment.focus();
+});
+quoteCommentForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const comment = quoteComment.value.trim();
+  if (!comment) {
+    quoteFeedback.textContent = 'Escreva um comentário para salvar.';
+    quoteComment.focus();
+    return;
+  }
+  event.submitter?.focus({ preventScroll: true });
+  quoteComment.value = comment;
+  saveAnnotation({ comment }, 'Comentário salvo.');
+});
+quoteCommentRemove.addEventListener('click', () => {
+  if (!activeQuote?.annotation?.comment) return;
+  const remaining = activeQuote.group?.filter((item) => item !== activeQuote.annotation);
+  if (remaining?.length) activeQuote.returnTo = remaining[0];
+  activeQuote.group = undefined;
+  quoteTitle.textContent = 'Trecho selecionado';
+  quoteCommentPicker.hidden = true;
+  quoteComment.value = '';
+  quoteCommentToggle.focus({ preventScroll: true });
+  showCommentEditor(false);
+  saveAnnotation({ comment: '' }, 'Comentário excluído.');
+});
+quoteComments.addEventListener('change', () => {
+  const group = activeQuote?.group;
+  const item = group?.[Number(quoteComments.value)];
+  if (item) openSavedComment(item, group, false);
+});
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && activeQuote) closeQuote();
+  if (tutorialDialog.open) return;
+  if (event.key === 'Escape' && entryAnchor) closeEntryPopup();
+  if (event.key === 'Escape' && activeQuote) closeQuote({ restore: true });
   if (event.key === 'Tab' && !event.shiftKey && !quotePopup.hidden &&
-      (event.target === document.body || chapter.contains(event.target))) {
+      (event.target === document.body || chapter?.contains(event.target))) {
     event.preventDefault();
     quoteCopy.focus({ preventScroll: true });
   }
@@ -1068,14 +1747,16 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-mobile.addEventListener('change', () => {
-  if (!mobile.matches && openDrawer === 'guide') setDrawer(undefined);
-});
 narrowContents.addEventListener('change', () => {
   if (!narrowContents.matches && openDrawer === 'contents') setDrawer(undefined);
   updateContentsLayout();
 });
 window.addEventListener('hashchange', route);
+window.addEventListener('storage', (event) => {
+  if (reviewPage.hidden || (event.key !== null && !event.key.startsWith(annotationKeyPrefix))) return;
+  syncStoredAnnotations();
+  renderReview();
+});
 window.addEventListener('scroll', () => {
   if (!scrollQueued) {
     scrollQueued = true;
@@ -1089,6 +1770,7 @@ if ('ResizeObserver' in window) {
   new ResizeObserver(() => {
     updateTableOverflow();
     queueLineNumbers();
+    positionEntryPopup();
     if (activeQuote) {
       quoteContext.textContent = quoteReference(activeQuote.range);
       positionQuote();
@@ -1100,13 +1782,19 @@ for (const wrapper of $$('.rotatebox', bookChapters)) {
   if ($('table.tabular, table.longtable', wrapper)) wrapper.replaceWith(...wrapper.childNodes);
 }
 for (const table of $$('table.tabular, table.longtable', bookChapters)) formatTable(table);
+for (const tab of guideTabs) tab.prepend(guideIcon(tab.dataset.category));
 showList();
 paintReadingMark();
 const initialHash = location.hash;
 const reloaded = performance.getEntriesByType?.('navigation')[0]?.type === 'reload';
-if (readingMark && (reloaded || !initialHash || initialHash === '#inicio' || initialHash === '#' + readingMark.chapter)) {
+const reviewDestination = initialHash === '#anotacoes' || initialHash.startsWith('#' + annotationHashPrefix);
+if (!reviewDestination && readingMark &&
+    (reloaded || !initialHash || initialHash === '#inicio' || initialHash === '#' + readingMark.chapter)) {
   history.scrollRestoration = 'manual';
   restoreReadingMark();
 } else {
   route();
 }
+window.addEventListener('load', () => {
+  if (!hasSeenTutorial()) openTutorial();
+}, { once: true });

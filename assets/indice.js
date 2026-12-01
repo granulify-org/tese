@@ -91,71 +91,84 @@ window.INDICE_TESE = {
   },
   "equations": {
     "eq:fund-contagem": {
-      "anchor": "x1-65001r1",
+      "anchor": "x1-66001r1",
       "number": 1
     },
     "eq:fund-variacao-bruta": {
-      "anchor": "x1-66001r2",
+      "anchor": "x1-67001r2",
       "number": 2
     },
     "eq:fund-clip": {
-      "anchor": "x1-66002r3",
+      "anchor": "x1-67002r3",
       "number": 3
     },
     "eq:fund-indicador": {
-      "anchor": "x1-67001r4",
+      "anchor": "x1-68001r4",
       "number": 4
     },
     "eq:fund-nb": {
-      "anchor": "x1-67002r5",
+      "anchor": "x1-68002r5",
       "number": 5
     },
     "eq:fund-tv": {
-      "anchor": "x1-67003r6",
+      "anchor": "x1-68003r6",
       "number": 6
     },
     "eq:fund-indicador-nb-tv": {
-      "anchor": "x1-67005r7",
+      "anchor": "x1-68005r7",
       "number": 7
     },
     "eq:fund-perfil-indicador": {
-      "anchor": "x1-67006r8",
+      "anchor": "x1-68006r8",
       "number": 8
     },
     "eq:fund-ss": {
-      "anchor": "x1-68001r9",
+      "anchor": "x1-69001r9",
       "number": 9
     },
     "eq:met-janela": {
-      "anchor": "x1-69001r10",
+      "anchor": "x1-70001r10",
       "number": 10
     },
     "eq:met-piso": {
-      "anchor": "x1-69002r11",
+      "anchor": "x1-70002r11",
       "number": 11
     },
     "eq:met-quantis": {
-      "anchor": "x1-69003r12",
+      "anchor": "x1-70003r12",
       "number": 12
     },
     "eq:quantil-reanalise": {
-      "anchor": "x1-69005r13",
+      "anchor": "x1-70005r13",
       "number": 13
     }
   },
   "caseSections": {
-    "sub:met-contexto-inicial": "x1-740006.1.1",
-    "sub:met-casos": "x1-830006.3.1"
+    "sub:met-contexto-inicial": "x1-750006.1.1",
+    "sub:met-casos": "x1-840006.3.1"
   },
   "guideSections": {
-    "sub:met-contexto-inicial": "x1-740006.1.1",
-    "sub:met-casos": "x1-830006.3.1",
-    "sub:objetivosespecifos": "x1-120001.4.2",
-    "sub:tr-questoes": "x1-330003.1.1",
-    "ap:matrizes-mapeamento": "x1-120000A",
-    "sub:fund-niveis": "x1-590005.2.1",
-    "tab:tr-criterios-operacionais": "x1-360027",
-    "sec:granulify-indicadores": "x1-610005.3",
-    "sub:questoes_pesquisa": "x1-530004.2"
+    "sub:met-contexto-inicial": "x1-750006.1.1",
+    "sub:met-casos": "x1-840006.3.1",
+    "sub:objetivosespecifos": "x1-130001.4.2",
+    "sub:tr-questoes": "x1-340003.1.1",
+    "tab:tr-dimensoes": "x1-370016",
+    "ap:matrizes-mapeamento": "x1-121000A",
+    "sub:fund-niveis": "x1-600005.2.1",
+    "tab:tr-criterios-operacionais": "x1-370027",
+    "sec:granulify-indicadores": "x1-620005.3",
+    "sub:questoes_pesquisa": "x1-540004.2",
+    "tab:met-rastreabilidade-triangulacao": "x1-8700127",
+    "tab:res-triangulacao-itens-t1": "x1-138001r53",
+    "tab:res-triangulacao-itens-t2": "x1-138002r54",
+    "tab:res-utilidade-t2": "x1-9800133",
+    "tab:tr-inclusao": "x1-360014",
+    "tab:tr-exclusao": "x1-360025",
+    "tab:tr-corpus": "x1-38001r8",
+    "tab:ap-metricas-mapeamento": "x1-12201440",
+    "tab:ap-niveis-mapeamento": "x1-12300841",
+    "tab:met-questionario": "x1-8600126",
+    "ap:triangulacao-itens": "x1-138000D",
+    "tab:intro-producao": "x1-150072"
   }
 };

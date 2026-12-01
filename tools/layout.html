@@ -15,13 +15,15 @@
   <header class="masthead">
     <div class="masthead-start">
       <a class="wordmark" href="#inicio" aria-label="Granulify, ficha da tese">Granulify</a>
-      <button type="button" class="toolbar-button" id="open-contents" aria-expanded="true" aria-controls="contents"><span class="contents-icon" aria-hidden="true"></span>Sumário</button>
+      <button type="button" class="toolbar-button" id="open-contents" aria-expanded="true" aria-controls="contents" aria-label="Sumário"><span class="contents-icon" aria-hidden="true"></span><span class="contents-label">Sumário</span></button>
     </div>
     <div class="masthead-actions">
       <button type="button" class="toolbar-button search-button" id="open-search" aria-label="Buscar na tese"><span class="search-icon" aria-hidden="true"></span><span class="search-label">Buscar<span class="search-extra"> na tese</span></span><kbd>/</kbd></button>
-      <button type="button" class="toolbar-button line-toggle" id="toggle-lines" aria-pressed="false" aria-controls="line-numbers" title="Mostrar números de linha">Linhas</button>
-      <a class="toolbar-button pdf-link" href="assets/tese.pdf" target="_blank" rel="noopener">PDF <span class="search-extra">original</span></a>
-      <button type="button" class="toolbar-button mobile-toggle" id="open-guide" aria-expanded="false" aria-controls="guide">Guia</button>
+      <button type="button" class="toolbar-button line-toggle" id="toggle-lines" aria-pressed="true" aria-controls="line-numbers" aria-label="Linhas" title="Ocultar números de linha"><span class="toolbar-icon lines-icon" aria-hidden="true"></span><span class="toolbar-label">Linhas</span></button>
+      <a class="toolbar-button pdf-link" href="assets/tese.pdf" target="_blank" rel="noopener" aria-label="PDF original" title="PDF original"><span class="toolbar-icon pdf-icon" aria-hidden="true"></span><span class="toolbar-label">PDF <span class="search-extra">original</span></span></a>
+      <a class="toolbar-button review-link" id="open-review" href="#anotacoes" aria-label="Anotações" title="Anotações"><span class="toolbar-icon review-icon" aria-hidden="true"></span><span class="toolbar-label">Anotações</span></a>
+      <button type="button" class="toolbar-button" id="open-guide" aria-expanded="false" aria-controls="guide" aria-label="Guia de leitura" title="Guia de leitura"><span class="toolbar-icon guide-book-icon" aria-hidden="true"></span><span class="toolbar-label">Guia</span></button>
+      <button type="button" class="toolbar-button" id="open-tutorial" aria-haspopup="dialog" aria-controls="tutorial-dialog" aria-label="Abrir tutorial" title="Tutorial"><span class="toolbar-icon tutorial-icon" aria-hidden="true"></span><span class="toolbar-label tutorial-label">Tutorial</span></button>
     </div>
   </header>
   <div class="reading-progress" aria-hidden="true"><span id="progress"></span></div>
@@ -36,9 +38,9 @@
         <p class="cover-label">CESAR School <span aria-hidden="true">/</span> Doutorado Profissional em Engenharia de Software</p>
         <h1><!-- THESIS TITLE --></h1>
         <dl class="book-credits">
-          <div><dt>Autor</dt><dd><!-- THESIS AUTHOR --></dd><dd class="credit-links"><!-- THESIS AUTHOR LINKS --></dd></div>
-          <div><dt>Orientador</dt><dd><!-- THESIS ADVISOR --></dd><dd class="credit-links"><!-- THESIS ADVISOR LINKS --></dd></div>
-          <div><dt>Coorientador</dt><dd><!-- THESIS COADVISOR --></dd><dd class="credit-links"><!-- THESIS COADVISOR LINKS --></dd></div>
+          <div><dt>Autor</dt><dd class="credit-name"><!-- THESIS AUTHOR PHOTO --><span><!-- THESIS AUTHOR --></span></dd><dd class="credit-links"><!-- THESIS AUTHOR LINKS --></dd></div>
+          <div><dt>Orientador</dt><dd class="credit-name"><!-- THESIS ADVISOR PHOTO --><span><!-- THESIS ADVISOR --></span></dd><dd class="credit-links"><!-- THESIS ADVISOR LINKS --></dd></div>
+          <div><dt>Coorientador</dt><dd class="credit-name"><!-- THESIS COADVISOR PHOTO --><span><!-- THESIS COADVISOR --></span></dd><dd class="credit-links"><!-- THESIS COADVISOR LINKS --></dd></div>
         </dl>
         <aside class="cover-resource" aria-label="Visão executiva do Granulify">
           <span class="cover-resource-icon" aria-hidden="true"></span>
@@ -48,14 +50,25 @@
           </div>
         </aside>
       </header>
-      <div id="book-chapters"><div id="line-numbers" role="group" aria-label="Números de linha. Use as setas para navegar e selecione uma linha para marcar a leitura." hidden></div><!-- CHAPTERS --><div id="reading-marker" aria-hidden="true" hidden></div></div>
+      <div id="book-chapters" class="with-line-numbers"><div id="line-numbers" role="group" aria-label="Números de linha. Use as setas para navegar e selecione uma linha para marcar a leitura."></div><div id="line-comments" role="group" aria-label="Comentários na margem" hidden></div><!-- CHAPTERS --><div id="reading-marker" aria-hidden="true" hidden></div></div>
       <p class="sr-only" id="reading-mark-status" role="status"></p>
       <nav id="pagination" class="pagination" aria-label="Navegação entre capítulos"></nav>
+    </main>
+    <main id="anotacoes" class="reading" tabindex="-1" hidden>
+      <a class="review-back" href="#leitura">Voltar à leitura</a>
+      <header class="review-header">
+        <h1>Anotações</h1>
+        <button type="button" id="copy-review" disabled>Copiar tudo</button>
+      </header>
+      <p id="review-count" class="review-count" hidden></p>
+      <p id="review-feedback" class="review-feedback" role="status"></p>
+      <textarea id="review-fallback" aria-label="Todas as anotações para copiar" readonly hidden></textarea>
+      <p id="review-empty" class="review-empty" hidden>Suas anotações aparecerão aqui ao destacar ou comentar trechos da tese.</p>
+      <div id="review-list"></div>
     </main>
     <aside id="guide" class="guide" aria-label="Guia de leitura">
       <div class="rail-heading"><h2>Guia de leitura</h2><button type="button" class="rail-close" data-close="guide" aria-label="Fechar guia">×</button></div>
       <div id="guide-inner">
-        <p class="guide-intro">Selecione uma sigla, um código ou uma fórmula no texto para ver a explicação aqui.</p>
         <div class="guide-tabs" role="group" aria-label="Categorias do guia">
           <button type="button" data-category="siglas" aria-pressed="true">Siglas e casos</button>
           <button type="button" data-category="formulas" aria-pressed="false">Fórmulas</button>
@@ -70,20 +83,79 @@
     </aside>
   </div>
   <button type="button" class="drawer-backdrop" id="drawer-backdrop" tabindex="-1" aria-label="Fechar painel" hidden></button>
-  <section id="quote-popup" class="quote-popup" aria-labelledby="quote-title" hidden>
-    <div class="quote-header"><h2 id="quote-title">Trecho selecionado</h2><button type="button" id="close-quote" aria-label="Fechar trecho selecionado">×</button></div>
+  <section id="entry-popup" class="entry-popup" role="dialog" aria-labelledby="entry-popup-title" hidden></section>
+  <section id="quote-popup" class="quote-popup" role="dialog" aria-labelledby="quote-title" hidden>
+    <div class="quote-header"><h2 id="quote-title">Trecho selecionado</h2><button type="button" id="close-quote" aria-label="Fechar pop-up do trecho">×</button></div>
+    <label id="quote-comment-picker" hidden>Comentários nesta linha <select id="quote-comments"></select></label>
     <p id="quote-context" class="quote-context"></p>
     <blockquote id="quote-preview"></blockquote>
     <div class="quote-actions">
       <button type="button" id="copy-quote">Copiar trecho</button>
-      <span id="quote-feedback" role="status"></span>
+      <button type="button" id="toggle-highlight" aria-pressed="false">Destacar</button>
+      <button type="button" id="open-quote-comment" aria-expanded="false" aria-controls="quote-comment-form">Comentar</button>
     </div>
+    <form id="quote-comment-form" hidden>
+      <label for="quote-comment">Comentário</label>
+      <textarea id="quote-comment" rows="3" required></textarea>
+      <div class="quote-actions">
+        <button type="submit">Salvar comentário</button>
+        <button type="button" id="remove-quote-comment" hidden>Excluir comentário</button>
+      </div>
+    </form>
+    <p id="quote-feedback" role="status"></p>
     <textarea id="quote-fallback" aria-label="Trecho com referência para copiar" readonly hidden></textarea>
   </section>
   <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-heading">
     <div class="dialog-bar"><h2 id="search-heading">Buscar na tese</h2><button type="button" data-close-dialog aria-label="Fechar busca">×</button></div>
     <form id="search-form" role="search"><label class="global-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Buscar na tese ou no guia de leitura</span><input id="search-input" type="search" placeholder="Buscar na tese ou no guia…" autocomplete="off" autofocus></label></form>
     <div id="search-results" aria-live="polite"></div>
+  </dialog>
+  <dialog id="tutorial-dialog" class="tutorial-dialog" aria-labelledby="tutorial-title">
+    <header class="dialog-bar"><h2 id="tutorial-title">como usar</h2><button type="button" id="close-tutorial" aria-label="Fechar tutorial">×</button></header>
+    <p id="tutorial-progress" class="tutorial-progress" role="status"></p>
+    <section class="tutorial-step">
+      <h3 tabindex="-1">Encontre o que você procura</h3>
+      <ul>
+        <li>Abra o <strong class="tutorial-control"><span class="contents-icon" aria-hidden="true"></span>Sumário</strong> para ir direto a um capítulo ou seção. Use <strong>Anterior</strong> e <strong>Próximo</strong> no fim de cada parte.</li>
+        <li>Use <strong class="tutorial-control"><span class="search-icon" aria-hidden="true"></span>Buscar</strong> ou o atalho <kbd>/</kbd> para encontrar palavras, siglas e fórmulas no texto e no Guia.</li>
+        <li>Abra <strong class="tutorial-control"><span class="toolbar-icon pdf-icon" aria-hidden="true"></span>PDF original</strong> para consultar a versão paginada da tese.</li>
+      </ul>
+    </section>
+    <section class="tutorial-step" hidden>
+      <h3 tabindex="-1">Salve seu ponto de leitura</h3>
+      <ul>
+        <li>Os números aparecem na margem. Use <strong class="tutorial-control"><span class="toolbar-icon lines-icon" aria-hidden="true"></span>Linhas</strong> para ocultá-los ou mostrá-los.</li>
+        <li>Selecione um número para salvar seu ponto de leitura. Para voltar mais tarde, use <strong>Retomar leitura</strong> no Sumário.</li>
+      </ul>
+    </section>
+    <section class="tutorial-step" hidden>
+      <h3 tabindex="-1">Consulte explicações e evidências</h3>
+      <ul>
+        <li>Escolha uma aba do <strong class="tutorial-control"><span class="toolbar-icon guide-book-icon" aria-hidden="true"></span>Guia</strong> e abra os grupos ou filtre as entradas.</li>
+        <li>Em <strong>Códigos da pesquisa</strong>, procure <strong>A1</strong> para ver as evidências do item e as trilhas de T1 e T2.</li>
+        <li>No texto, selecione um termo sublinhado ou <strong>Entender equação</strong> para abrir a explicação junto ao trecho. A ficha do Escore de Saturação tem um simulador.</li>
+      </ul>
+    </section>
+    <section class="tutorial-step" hidden>
+      <h3 tabindex="-1">Destaque e comente trechos</h3>
+      <ul>
+        <li>Selecione um trecho da tese. No pop-up, escolha <strong>Destacar</strong>, <strong>Comentar</strong> ou <strong>Copiar trecho</strong> com a referência.</li>
+        <li>Destaques e comentários ficam salvos neste navegador. Abra o balão na margem para ler, editar ou excluir um comentário.</li>
+      </ul>
+    </section>
+    <section class="tutorial-step" hidden>
+      <h3 tabindex="-1">Compartilhe sua revisão</h3>
+      <ul>
+        <li>Abra <strong class="tutorial-control"><span class="toolbar-icon review-icon" aria-hidden="true"></span>Anotações</strong> no cabeçalho ou <strong>Revisar anotações</strong> no fim da tese. A página reúne seus comentários e destaques por capítulo.</li>
+        <li>Use <strong>Copiar tudo</strong>, cole o relatório em um e-mail ou mensagem e envie ao autor.</li>
+        <li>Para rever estas etapas, use <strong class="tutorial-control"><span class="toolbar-icon tutorial-icon" aria-hidden="true"></span>Tutorial</strong> no cabeçalho.</li>
+      </ul>
+    </section>
+    <footer class="tutorial-actions">
+      <button type="button" id="skip-tutorial">Pular tutorial</button>
+      <button type="button" id="tutorial-back" disabled>Voltar</button>
+      <button type="button" id="tutorial-next">Avançar</button>
+    </footer>
   </dialog>
   <noscript><p class="no-script">Ative o JavaScript para usar o guia de leitura e a busca. O texto permanece disponível pelo sumário.</p></noscript>
 </body>

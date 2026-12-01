@@ -48,6 +48,34 @@ window.GUIA_TESE = {
         QPM4: ['Critérios e métricas de decisão', 'Que critérios e medidas os estudos usam para avaliar a granularidade e como os combinam?']
       }
     },
+    'Critérios de inclusão do mapeamento': {
+      secao: 'tab:tr-inclusao',
+      linhas: /^IC\d+$/
+    },
+    'Critérios de exclusão do mapeamento': {
+      secao: 'tab:tr-exclusao',
+      linhas: /^EC\d+$/
+    },
+    'Estudos incluídos no mapeamento': {
+      secao: 'tab:tr-corpus',
+      linhas: /^P\d{2}$/,
+      matrizes: {
+        'Métricas-alvo do estudo': 'tab:ap-metricas-mapeamento',
+        'Níveis de granularidade do estudo': 'tab:ap-niveis-mapeamento'
+      }
+    },
+    'Dimensões de extração do mapeamento': {
+      secao: 'tab:tr-dimensoes',
+      itens: {
+        D1: ['Metadados bibliográficos', 'Registra autoria, ano, veículo, tipo de publicação e comunidade científica.'],
+        D2: ['Método e evidências', 'Registra o método de pesquisa, o desenho de avaliação, as fontes de evidência e o período observado.'],
+        D3: ['Contexto, escala e domínio', 'Caracteriza onde o estudo foi aplicado, a escala reportada e o domínio do sistema.'],
+        D4: ['Contribuições e artefatos', 'Identifica o tipo de contribuição, os artefatos descritos e como eles são disponibilizados.'],
+        D5: ['Ações de granularidade', 'Registra as ações de granularidade e o estágio do ciclo de vida em que se aplicam.'],
+        D6: ['Famílias de critérios', 'Identifica as famílias de critérios e como elas são combinadas para tomar decisões de granularidade.'],
+        D7: ['Gestão contínua e saturação', 'Registra a gestão contínua, os gatilhos de revisão e a saturação conforme as regras de codificação.', 'O tipo de gatilho é preenchido somente quando o estudo atende ao critério C1 de gestão recorrente.']
+      }
+    },
     'Métricas-alvo do mapeamento': {
       secao: 'ap:matrizes-mapeamento',
       itens: {
@@ -81,8 +109,8 @@ window.GUIA_TESE = {
     'Critérios operacionais do mapeamento': {
       secao: 'tab:tr-criterios-operacionais',
       itens: {
-        C1: ['Gestão recorrente', 'O estudo propõe ciclos, rotinas ou gatilhos explícitos para rever a granularidade.', 'No questionário de T2, C1 é o item sobre a influência dos sinais nas decisões arquiteturais.'],
-        C2: ['Decisão multicritério', 'O estudo combina explicitamente mais de um fator quantitativo ou qualitativo estruturado.', 'No questionário de T2, C2 é o item sobre a confiança nos indicadores para decisões futuras de fronteira.'],
+        C1: ['Gestão recorrente', 'O estudo propõe ciclos, rotinas ou gatilhos explícitos para rever a granularidade.'],
+        C2: ['Decisão multicritério', 'O estudo combina explicitamente mais de um fator quantitativo ou qualitativo estruturado.'],
         C3: ['Observação longitudinal', 'O estudo apresenta observações empíricas em momentos, versões ou períodos distintos.'],
         C4: ['Contexto industrial', 'O estudo apresenta evidência de aplicação ou investigação em ambiente industrial real.'],
         C5: ['Instrumento reutilizável', 'O estudo descreve um método, procedimento ou ferramenta de forma que possa ser reutilizado.'],
@@ -112,6 +140,62 @@ window.GUIA_TESE = {
         QP2: ['Localização dos prejuízos', 'Investiga quais dimensões de I1 a I4 se deterioram junto com a sobredecomposição em cada trajetória.'],
         QP3: ['Percepção e indicadores', 'Confronta a percepção das equipes sobre divisão e consolidação com os sinais do GSM.']
       }
+    },
+    'Bloco A e evidências da triangulação': {
+      secao: 'tab:met-rastreabilidade-triangulacao',
+      trilhas: {
+        T1: 'tab:res-triangulacao-itens-t1',
+        T2: 'tab:res-triangulacao-itens-t2'
+      }
+    },
+    'Blocos do formulário da reaplicação': {
+      secao: 'tab:met-questionario',
+      itens: {
+        'Bloco A': ['Percepção da trajetória e dos sintomas', 'Onze afirmações e três perguntas abertas. T1 e T2 responderam antes da apresentação do diagnóstico na sessão.'],
+        'Bloco B': ['Confronto com o diagnóstico', 'Quatro afirmações e três perguntas abertas. T2 respondeu após a apresentação do diagnóstico.'],
+        'Bloco C': ['Utilidade dos sinais para a decisão', 'Duas afirmações e três perguntas abertas, respondidas por T2 após os blocos anteriores.']
+      }
+    },
+    'Bloco B do formulário da reaplicação (T2)': {
+      secao: 'tab:res-utilidade-t2',
+      escopo: 'formulario',
+      itens: {
+        B1: ['Correspondência com a memória do período', 'T2 considerou o histórico compatível com sua memória e registrou 5.'],
+        B2: ['Tensões reveladas pelos indicadores', 'Os indicadores ajudaram a retomar episódios esquecidos. T2 registrou 4.'],
+        B3: ['Dificuldades não captadas pelos indicadores', 'A avaliação consensual de T2 foi neutra, com resposta 3.'],
+        B4: ['Decisões que poderiam mudar com os sinais', 'T2 registrou 4 e citou a projeção de custo como exemplo de uma decisão que poderia mudar.']
+      }
+    },
+    'Bloco C do formulário da reaplicação (T2)': {
+      secao: 'tab:res-utilidade-t2',
+      escopo: 'formulario',
+      itens: {
+        C1: ['Influência dos sinais nas decisões arquiteturais', 'O item pergunta se os sinais influenciaram ou influenciariam as decisões arquiteturais. A resposta consensual de T2 foi 3 (neutra).'],
+        C2: ['Confiança nos indicadores para decisões futuras de fronteira', 'O item pergunta se a equipe confiaria nos indicadores para apoiar decisões futuras de fronteira. A resposta consensual de T2 foi 5.']
+      }
+    },
+    'Rótulos das trilhas da triangulação': {
+      secao: 'ap:triangulacao-itens',
+      escopo: 'triangulacao',
+      itens: {
+        C: ['Convergência', 'A percepção é compatível com as evidências selecionadas no confronto. A trilha explicita os limites dessa comparação.'],
+        D: ['Divergência', 'A percepção e a evidência correspondente apontam em direções diferentes na análise publicada.'],
+        P: ['Ponto cego', 'Uma ocorrência captada pelas evidências não foi reconhecida na percepção retrospectiva examinada.'],
+        R: ['Ruído não medido', 'Um aspecto relatado fica fora do alcance das medidas usadas no confronto.'],
+        'D leve': ['Divergência leve', 'Rótulo publicado para A1 de T2. A equipe não identificou perda clara de benefício, enquanto a análise interpretou saturação empírica.'],
+        'C+P': ['Convergência e ponto cego', 'No eixo A3–A4 de T2, o relatório combina compatibilidade geral e um ponto cego pontual.'],
+        'C+R': ['Convergência e ruído não medido', 'A percepção é compatível com as medidas selecionadas e o relato inclui um aspecto que elas não representam.']
+      }
+    },
+    'Estratos Qualis na produção associada': {
+      secao: 'tab:intro-producao',
+      escopo: 'qualis',
+      itens: {
+        A1: ['Estrato reportado para ICSE-SEIP', 'A Tabela 2 registra A1 para o veículo da submissão ao ICSE 2027, na trilha SEIP.'],
+        A3: ['Estrato reportado para SBES', 'A Tabela 2 registra A3 para o veículo do trabalho publicado no SBES 2025.'],
+        A4: ['Estrato reportado para JSERD', 'A Tabela 2 registra A4 para o periódico Journal of Software Engineering Research and Development.'],
+        B3: ['Estrato reportado para SBSI-E', 'A Tabela 2 registra B3 para os anais estendidos do SBSI.']
+      }
     }
   },
   siglas: {
@@ -122,6 +206,14 @@ window.GUIA_TESE = {
     SS: { resumo: 'Coloca o balanço entre direção e magnitude na escala de 0 a 1. O centro da escala é 0,5.', exemplo: 'Com NB de 0,10 e TV de 0,40, a razão é 0,25 e SS vale 0,625.', relacoes: ['eq:fund-ss', 'eq:met-quantis'] },
     CNS: { resumo: 'Contagem de serviços presentes no inventário do período. Pode aumentar com adições e diminuir com consolidações.', exemplo: 'Ao passar de 18 para 17 serviços, a contagem cai em uma unidade.', relacoes: ['eq:fund-contagem'] },
     DSR: { resumo: 'Estratégia de pesquisa que desenvolve e avalia artefatos para enfrentar um problema prático.' },
+    ID: { resumo: 'Identificador usado nas tabelas. Por exemplo, P01 identifica um estudo do corpus, IC1 identifica um critério de inclusão e EC1 identifica um critério de exclusão.' },
+    IA: { nome: 'Inteligência artificial' },
+    IAG: { nome: 'Inteligência artificial generativa' },
+    MHL: { nome: 'Meta-Harness Language', resumo: 'Linguagem declarativa citada na produção técnica da tese para orquestrar fluxos com agentes de IA.' },
+    MVP: { nome: 'Most Valuable Professional', resumo: 'Reconhecimento da Microsoft mencionado na produção técnica e de divulgação.' },
+    CLI: { nome: 'Interface de linha de comando (Command-Line Interface)' },
+    ISBN: { nome: 'Número Internacional Normalizado do Livro (International Standard Book Number)' },
+    ISSN: { nome: 'Número Internacional Normalizado para Publicações Seriadas (International Standard Serial Number)' },
     KLOC: { resumo: 'Unidade que representa mil linhas de código.', exemplo: 'Um componente com 12.500 linhas tem 12,5 KLOC.' },
     CC: { resumo: 'Medida dos caminhos independentes que surgem de decisões e desvios no código.' },
     CFR: { resumo: 'Proporção das implantações que falharam no período considerado.' },

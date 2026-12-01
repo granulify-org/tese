@@ -128,8 +128,12 @@ def metadata(converted, content):
     guide_sections = {}
     for label in (
         "sub:met-contexto-inicial", "sub:met-casos", "sub:objetivosespecifos",
-        "sub:tr-questoes", "ap:matrizes-mapeamento", "sub:fund-niveis",
+        "sub:tr-questoes", "tab:tr-dimensoes", "ap:matrizes-mapeamento", "sub:fund-niveis",
         "tab:tr-criterios-operacionais", "sec:granulify-indicadores", "sub:questoes_pesquisa",
+        "tab:met-rastreabilidade-triangulacao", "tab:res-triangulacao-itens-t1",
+        "tab:res-triangulacao-itens-t2", "tab:res-utilidade-t2",
+        "tab:tr-inclusao", "tab:tr-exclusao", "tab:tr-corpus", "tab:ap-metricas-mapeamento",
+        "tab:ap-niveis-mapeamento", "tab:met-questionario", "ap:triangulacao-itens", "tab:intro-producao",
     ):
         anchor = labels.get(label)
         if anchor not in anchors:
@@ -168,6 +172,12 @@ def cover_metadata():
         article_name = "Yan Justino" if name == "Yan de Lima Justino" else name
         if article_name not in orcids or article_name not in linkedin:
             raise ValueError(f"Perfis da capa ausentes para {name}")
+        photo = ASSETS / f"autor-foto-{name.split()[0].lower()}.png"
+        fields[f"<!-- THESIS {token} PHOTO -->"] = (
+            f'<img class="credit-photo" src="assets/{html.escape(photo.name, quote=True)}" '
+            'width="48" height="48" alt="" loading="lazy">'
+            if photo.is_file() else ""
+        )
         fields[f"<!-- THESIS {token} LINKS -->"] = " ".join(
             f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
             f'aria-label="{service} de {html.escape(name, quote=True)}">{service}</a>'
