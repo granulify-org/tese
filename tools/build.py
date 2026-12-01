@@ -163,12 +163,14 @@ def cover_metadata():
         if not match:
             raise ValueError(f"Metadado da capa ausente: {command}")
         value = re.sub(r"\\textbf\{\\(?:co)?orientadorname\}\s*", "", match[1])
+        if token != "TITLE":
+            value = value.removeprefix("Dr. ")
         fields[f"<!-- THESIS {token} -->"] = re.sub(
             r"\\textit\{([^{}]+)\}", r"<em>\1</em>", html.escape(value)
         )
         if token == "TITLE":
             continue
-        name = value.removeprefix("Dr. ")
+        name = value
         article_name = "Yan Justino" if name == "Yan de Lima Justino" else name
         if article_name not in orcids or article_name not in linkedin:
             raise ValueError(f"Perfis da capa ausentes para {name}")
