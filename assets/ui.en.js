@@ -18,6 +18,7 @@ window.WEBBOOK_STRINGS = {
   "Repetir": "Replay",
   "Etapa anterior": "Previous step",
   "Próxima etapa": "Next step",
+  "Voltar à primeira etapa": "Return to the first step",
   "{total} etapas": "{total} steps",
   "{total} meses": "{total} months",
   "{current} de {total}": "{current} of {total}",

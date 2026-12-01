@@ -155,8 +155,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
           summary: index === 0 ? translate('{count} serviços. Registro inicial, ainda sem NB ou TV.', { count })
             : translate('{count} serviços · NB {nb} · TV {tv}', { count, nb: metric.format(nb), tv: metric.format(tv) }),
           note: event && translate(event),
-          regions,
-          duration: event && index !== 11 ? 4200 : 1800
+          regions
         };
       });
   }
@@ -184,8 +183,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
       return {
         title: month(index),
         summary: [teamSummary('T1', row), teamSummary('T2', t2[index])].join('\n'),
-        regions: [[left, .95, 4.5, 38.6], [left, 49.5, 4.5, 39]],
-        duration: 2400
+        regions: [[left, .95, 4.5, 38.6], [left, 49.5, 4.5, 39]]
       };
     });
   }
@@ -244,6 +242,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
     :host { display: block; margin: .2rem 0 .75rem; color: var(--ink); font: .86rem/1.45 var(--ui); }
     :host, *, *::before { box-sizing: border-box; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .36rem; }
+    .step-controls { display: flex; gap: .36rem; }
     button { min-height: 2.75rem; min-width: 2.75rem; padding: .32rem .62rem; border: 1px solid var(--rule);
       background: var(--paper); color: inherit; font: inherit; font-weight: 650; cursor: pointer; }
     button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -256,7 +255,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
       clip-path: polygon(0 0, 100% 50%, 0 100%); }
     .play[data-playing]::before { clip-path: none; background: linear-gradient(90deg,
       currentColor 0 34%, transparent 34% 66%, currentColor 66%); }
-    .arrow { font-size: 1rem; }
+    .arrow, .reset { font-size: 1rem; }
     .progress { margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
     .detail { padding: .55rem 0 0; }
     .detail > * { display: block; }
@@ -291,13 +290,18 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
     const play = element('button', 'play');
     const previous = element('button', 'arrow', '←');
     const next = element('button', 'arrow', '→');
-    for (const button of [play, previous, next]) button.type = 'button';
+    const reset = element('button', 'reset', '↻');
+    for (const button of [play, previous, next, reset]) button.type = 'button';
     previous.title = translate('Etapa anterior');
     next.title = translate('Próxima etapa');
+    reset.title = translate('Voltar à primeira etapa');
     previous.setAttribute('aria-label', previous.title);
     next.setAttribute('aria-label', next.title);
+    reset.setAttribute('aria-label', reset.title);
+    const stepControls = element('div', 'step-controls');
+    stepControls.append(previous, next, reset);
     const progress = element('span', 'progress');
-    toolbar.append(play, previous, next, progress);
+    toolbar.append(play, stepControls, progress);
 
     const detail = element('div', 'detail');
     detail.setAttribute('aria-atomic', 'true');
@@ -361,7 +365,7 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
         if (index === last) return stop();
         index += 1;
         schedule();
-      }, steps[index].duration ?? 3300);
+      }, 1000);
       renderControls();
       renderStep();
     }
@@ -374,16 +378,16 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
       schedule();
     });
 
-    function move(offset) {
-      const target = index + offset;
+    function selectStep(target) {
       if (target < -1 || target > last) return;
       index = target;
       stop();
       renderStep();
     }
 
-    previous.addEventListener('click', () => move(-1));
-    next.addEventListener('click', () => move(1));
+    previous.addEventListener('click', () => selectStep(index - 1));
+    next.addEventListener('click', () => selectStep(index + 1));
+    reset.addEventListener('click', () => selectStep(0));
     renderControls();
     renderStep();
     return stop;
