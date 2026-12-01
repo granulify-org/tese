@@ -28,7 +28,7 @@
       <a aria-label="Annotations" class="toolbar-button review-link" href="#anotacoes" id="open-review" title="Annotations"><span aria-hidden="true" class="toolbar-icon review-icon"></span><span class="toolbar-label">Annotations</span></a>
       <button aria-controls="guide" aria-expanded="false" aria-label="Reading guide" class="toolbar-button" id="open-guide" title="Reading guide" type="button"><span aria-hidden="true" class="toolbar-icon guide-book-icon"></span><span class="toolbar-label">Guide</span></button>
       <button aria-controls="tutorial-dialog" aria-haspopup="dialog" aria-label="Open tutorial" class="toolbar-button" id="open-tutorial" title="Tutorial" type="button"><span aria-hidden="true" class="toolbar-icon tutorial-icon"></span><span class="toolbar-label tutorial-label">Tutorial</span></button>
-      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Change reading theme and text size" title="Change reading theme and text size"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Theme</span></button>
+      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Adjust reading appearance" title="Adjust reading appearance"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Theme</span></button>
     </div>
   </header>
   <div aria-hidden="true" class="reading-progress"><span id="progress"></span></div>
@@ -2965,6 +2965,29 @@ ISSN 0164-1212.
         <output id="reading-font-size" for="reading-font-smaller reading-font-larger">100%</output>
         <button type="button" id="reading-font-larger" aria-label="Increase text size">A+</button>
       </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-alignment-heading">
+      <h3 id="reading-alignment-heading">Alignment</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-alignment-heading">
+        <button type="button" data-layout-option="readingAlignment" value="left" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Align left</button>
+        <button type="button" data-layout-option="readingAlignment" value="justify" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>Justified</button>
+      </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-margins-heading">
+      <h3 id="reading-margins-heading">Margins</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-margins-heading">
+        <button type="button" data-layout-option="readingMargins" value="standard" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>Standard</button>
+        <button type="button" data-layout-option="readingMargins" value="medium" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Medium</button>
+        <button type="button" data-layout-option="readingMargins" value="wide" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Wide</button>
+      </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-columns-heading">
+      <h3 id="reading-columns-heading">Columns</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-columns-heading">
+        <button type="button" data-layout-option="readingColumns" value="one" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>One</button>
+        <button type="button" data-layout-option="readingColumns" value="two" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Two</button>
+      </div>
+      <p class="layout-note">Two columns when space allows.</p>
     </section>
   </dialog>
   <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">

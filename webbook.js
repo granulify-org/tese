@@ -936,7 +936,38 @@ function setChapter(active) {
   queueLineNumbers();
 }
 
-function measureChapterLines(selectionRange) {
+function chapterLineLayout() {
+  if (!chapter) return null;
+  const style = getComputedStyle(chapter);
+  if (style.columnCount !== '2') return null;
+  const { left, width } = chapter.getBoundingClientRect();
+  const breaks = [...chapter.children]
+    .filter((child) => getComputedStyle(child).columnSpan === 'all')
+    .map((child) => child.getBoundingClientRect())
+    .filter(({ height }) => height > 0)
+    .flatMap(({ top, bottom }) => [top, bottom]);
+  return { split: left + width / 2, secondOffset: (width + parseFloat(style.columnGap)) / 2, breaks };
+}
+
+function linePlacement(rect, layout) {
+  const center = rect.top + rect.height / 2;
+  if (!layout) return { center, columnOffset: 0, flow: 0 };
+  const nextBreak = layout.breaks.findIndex((edge) => center < edge);
+  const flow = nextBreak < 0 ? layout.breaks.length : nextBreak;
+  const columnOffset = flow % 2 === 0 && rect.left >= layout.split ? layout.secondOffset : 0;
+  return { center, columnOffset, flow };
+}
+
+function textRects(range) {
+  return [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0);
+}
+
+function compareLines(a, b) {
+  // Leia toda a coluna antes da próxima e reinicie a ordem a cada elemento de largura inteira.
+  return a.flow - b.flow || a.columnOffset - b.columnOffset || a.center - b.center;
+}
+
+function measureChapterLines(selectionRange, layout = chapterLineLayout()) {
   const fragmentsByBlock = new Map();
   const range = document.createRange();
   const walker = document.createTreeWalker(chapter, NodeFilter.SHOW_TEXT);
@@ -948,23 +979,22 @@ function measureChapterLines(selectionRange) {
     if (!fragmentsByBlock.has(block)) fragmentsByBlock.set(block, []);
     const fragments = fragmentsByBlock.get(block);
     range.selectNodeContents(node);
-    const centers = [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0)
-      .map(({ top, height }) => top + height / 2);
-    let selectedCenters = [];
-    if (centers.length && selectionRange?.intersectsNode(node)) {
+    const placements = textRects(range).map((rect) => linePlacement(rect, layout));
+    let selectedPlacements = [];
+    if (placements.length && selectionRange?.intersectsNode(node)) {
       const start = selectionRange.startContainer === node ? selectionRange.startOffset : 0;
       const end = selectionRange.endContainer === node ? selectionRange.endOffset : node.length;
       if (start === 0 && end === node.length) {
-        selectedCenters = centers;
+        selectedPlacements = placements;
       } else if (start < end) {
         range.setStart(node, start);
         range.setEnd(node, end);
-        selectedCenters = [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0)
-          .map(({ top, height }) => top + height / 2);
+        selectedPlacements = textRects(range).map((rect) => linePlacement(rect, layout));
       }
     }
-    for (const center of centers) {
-      fragments.push({ block, node, center, selected: selectedCenters.some((value) => Math.abs(value - center) < 1) });
+    for (const placement of placements) {
+      fragments.push({ block, node, ...placement, selected: selectedPlacements.some((other) =>
+        other.columnOffset === placement.columnOffset && Math.abs(other.center - placement.center) < 1) });
     }
   }
 
@@ -975,8 +1005,8 @@ function measureChapterLines(selectionRange) {
     const height = parseFloat(style.lineHeight);
     const halfLine = (style.lineHeight.endsWith('px') ? height : parseFloat(style.fontSize) * (height || 1.2)) / 2;
     let line;
-    for (const fragment of fragments.sort((a, b) => a.center - b.center)) {
-      if (!line || fragment.center - line.center > halfLine) {
+    for (const fragment of fragments.sort(compareLines)) {
+      if (!line || fragment.flow !== line.flow || fragment.columnOffset !== line.columnOffset || fragment.center - line.center > halfLine) {
         line = fragment;
         lines.push(line);
       } else if (fragment.selected) {
@@ -984,7 +1014,7 @@ function measureChapterLines(selectionRange) {
       }
     }
   }
-  return lines.sort((a, b) => a.center - b.center);
+  return lines.sort(compareLines);
 }
 
 function loadReadingMark() {
@@ -997,7 +1027,7 @@ function loadReadingMark() {
   return null;
 }
 
-function readingPoint() {
+function readingPoint(layout = chapterLineLayout()) {
   if (!readingMark || readingMark.chapter !== chapter?.id) return null;
   const blocks = $$(lineBlockSelector, chapter);
   const matches = (block) => tidy(block.textContent).slice(0, 100) === readingMark.prefix;
@@ -1014,8 +1044,12 @@ function readingPoint() {
     const range = document.createRange();
     range.setStart(node, offset);
     range.setEnd(node, offset + 1);
-    const rect = [...range.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
-    return rect ? { block, center: rect.top + rect.height / 2 } : null;
+    let [rect] = textRects(range);
+    if (!rect) {
+      range.setEnd(block, block.childNodes.length);
+      [rect] = textRects(range);
+    }
+    return rect ? { block, ...linePlacement(rect, layout) } : null;
   }
   return null;
 }
@@ -1023,7 +1057,10 @@ function readingPoint() {
 function paintReadingMark(point = readingPoint()) {
   resumeReading.hidden = !readingMark;
   readingMarker.hidden = !point;
-  if (point) readingMarker.style.top = `${point.center - bookChapters.getBoundingClientRect().top}px`;
+  if (point) {
+    readingMarker.style.top = `${point.center - bookChapters.getBoundingClientRect().top}px`;
+    readingMarker.style.setProperty('--line-column-offset', `${point.columnOffset}px`);
+  }
   const previous = $('[aria-pressed="true"]', lineNumbers);
   previous?.setAttribute('aria-pressed', 'false');
   let index = -1;
@@ -1032,7 +1069,7 @@ function paintReadingMark(point = readingPoint()) {
     const center = point.center - lineNumbers.getBoundingClientRect().top;
     for (const [i, line] of numberedLines.entries()) {
       const difference = Math.abs(line.center - center);
-      if (line.block !== point.block || difference >= distance) continue;
+      if (line.block !== point.block || line.columnOffset !== point.columnOffset || difference >= distance) continue;
       index = i;
       distance = difference;
     }
@@ -1049,6 +1086,7 @@ function markReadingLine(button) {
   if (remove) {
     readingMark = null;
   } else {
+    const layout = chapterLineLayout();
     const range = document.createRange();
     range.selectNodeContents(line.node);
     const center = line.center + lineNumbers.getBoundingClientRect().top;
@@ -1058,8 +1096,10 @@ function markReadingLine(button) {
     while (first < last) {
       const middle = Math.floor((first + last) / 2);
       range.setEnd(line.node, middle);
-      const reachesLine = [...range.getClientRects()].some(({ width, height, top }) =>
-        width > 0 && height > 0 && Math.abs(top + height / 2 - center) < 1);
+      const reachesLine = textRects(range).some((rect) => {
+        const placement = linePlacement(rect, layout);
+        return placement.columnOffset === line.columnOffset && Math.abs(placement.center - center) < 1;
+      });
       if (reachesLine) last = middle;
       else first = middle + 1;
     }
@@ -1112,12 +1152,12 @@ function setLineTabStop(button) {
   if (button) button.tabIndex = 0;
 }
 
-function renderLineNumbers() {
+function renderLineNumbers(layout) {
   const focusedLine = lineNumbers.contains(document.activeElement) ? Number(document.activeElement.dataset.line) : 0;
   const gutter = document.createDocumentFragment();
   const top = lineNumbers.getBoundingClientRect().top;
-  numberedLines = measureChapterLines().map((line) => ({ ...line, center: line.center - top }));
-  for (const [index, { center }] of numberedLines.entries()) {
+  numberedLines = measureChapterLines(undefined, layout).map((line) => ({ ...line, center: line.center - top }));
+  for (const [index, { center, columnOffset }] of numberedLines.entries()) {
     const number = element('button', 'line-number', String(index + 1));
     number.type = 'button';
     number.tabIndex = -1;
@@ -1126,10 +1166,11 @@ function renderLineNumbers() {
     number.setAttribute('aria-label', translate('Marcar linha {line} como ponto de leitura', { line: index + 1 }));
     number.setAttribute('aria-pressed', 'false');
     number.style.top = `${center}px`;
+    number.style.setProperty('--line-column-offset', `${columnOffset}px`);
     gutter.append(number);
   }
   lineNumbers.replaceChildren(gutter);
-  const marked = paintReadingMark();
+  const marked = paintReadingMark(readingPoint(layout));
   const focused = lineNumbers.children[focusedLine - 1];
   setLineTabStop(focused || marked || lineNumbers.firstElementChild);
   focused?.focus({ preventScroll: true });
@@ -1140,9 +1181,10 @@ function queueLineNumbers() {
   lineNumbersFrame = requestAnimationFrame(() => {
     lineNumbersFrame = 0;
     if (!reviewPage.hidden) return;
-    if (linesVisible && chapter) renderLineNumbers();
-    else paintReadingMark();
-    renderLineComments();
+    const layout = chapterLineLayout();
+    if (linesVisible && chapter) renderLineNumbers(layout);
+    else paintReadingMark(readingPoint(layout));
+    renderLineComments(layout);
   });
 }
 
@@ -1232,7 +1274,7 @@ function updateAnnotations() {
   queueLineNumbers();
 }
 
-function renderLineComments() {
+function renderLineComments(layout) {
   const comments = [...annotationRanges].filter(([item]) => item.comment)
     .sort(([a, first], [b, second]) => first.start - second.start || a.text.length - b.text.length);
   const focused = [...commentButtons].find(([, button]) => button === document.activeElement)?.[0];
@@ -1243,29 +1285,33 @@ function renderLineComments() {
     return;
   }
   const top = bookChapters.getBoundingClientRect().top;
-  const lines = linesVisible ? numberedLines : measureChapterLines().map(({ center }) => ({ center: center - top }));
+  const lines = linesVisible ? numberedLines : measureChapterLines(undefined, layout)
+    .map((line) => ({ ...line, center: line.center - top }));
   const groups = new Map();
   for (const [item, { range }] of comments) {
-    const rect = [...range.getClientRects()].find(({ width, height }) => width > 0 && height > 0);
+    const [rect] = textRects(range);
     if (!rect) continue;
-    const center = rect.top + rect.height / 2 - top;
+    const placement = linePlacement(rect, layout);
+    const { columnOffset } = placement;
+    const center = placement.center - top;
     let index = -1;
     let distance = rect.height / 2;
     for (const [i, line] of lines.entries()) {
       const difference = Math.abs(line.center - center);
-      if (difference > distance) continue;
+      if (line.columnOffset !== columnOffset || line.flow !== placement.flow || difference > distance) continue;
       index = i;
       distance = difference;
     }
-    const key = index >= 0 ? index : `y:${Math.round(center)}`;
-    if (!groups.has(key)) groups.set(key, { index, center: lines[index]?.center ?? center, items: [] });
+    const key = index >= 0 ? index : `${columnOffset}:${Math.round(center)}`;
+    if (!groups.has(key)) groups.set(key, { index, columnOffset, center: lines[index]?.center ?? center, items: [] });
     groups.get(key).items.push(item);
   }
   const gutter = document.createDocumentFragment();
-  for (const { index, center, items } of [...groups.values()].sort((a, b) => a.center - b.center)) {
+  for (const { index, columnOffset, center, items } of groups.values()) {
     const button = element('button', 'line-comment');
     button.type = 'button';
     button.style.top = `${center}px`;
+    button.style.setProperty('--line-column-offset', `${columnOffset}px`);
     const label = items.length === 1 ? translate('Abrir comentário') : translate('Abrir {count} comentários', { count: items.length });
     button.title = index >= 0 && linesVisible ? translate('{label} da linha {line}', { label, line: index + 1 }) : label;
     button.setAttribute('aria-label', button.title);
@@ -2023,24 +2069,17 @@ window.addEventListener('scroll', () => {
     requestAnimationFrame(updateProgress);
   }
 }, { passive: true });
-window.addEventListener('resize', updateProgress);
-window.addEventListener('resize', queueLineNumbers);
-window.addEventListener('resize', updateTableOverflow);
-window.addEventListener('reading-font-size-change', () => {
+function refreshChapterLayout() {
   queueLineNumbers();
   updateTableOverflow();
+  if (activeQuote) quoteContext.textContent = quoteReference(activeQuote.range);
   updateProgress();
-});
+}
+
+window.addEventListener('resize', refreshChapterLayout);
+window.addEventListener('reading-layout-change', refreshChapterLayout);
 if ('ResizeObserver' in window) {
-  new ResizeObserver(() => {
-    updateTableOverflow();
-    queueLineNumbers();
-    positionEntryPopup();
-    if (activeQuote) {
-      quoteContext.textContent = quoteReference(activeQuote.range);
-      positionQuote();
-    }
-  }).observe(bookChapters);
+  new ResizeObserver(refreshChapterLayout).observe(bookChapters);
 }
 updateContentsLayout();
 for (const wrapper of $$('.rotatebox', bookChapters)) {

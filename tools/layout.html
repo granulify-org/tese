@@ -28,7 +28,7 @@
       <a class="toolbar-button review-link" id="open-review" href="#anotacoes" aria-label="Anotações" title="Anotações"><span class="toolbar-icon review-icon" aria-hidden="true"></span><span class="toolbar-label">Anotações</span></a>
       <button type="button" class="toolbar-button" id="open-guide" aria-expanded="false" aria-controls="guide" aria-label="Guia de leitura" title="Guia de leitura"><span class="toolbar-icon guide-book-icon" aria-hidden="true"></span><span class="toolbar-label">Guia</span></button>
       <button type="button" class="toolbar-button" id="open-tutorial" aria-haspopup="dialog" aria-controls="tutorial-dialog" aria-label="Abrir tutorial" title="Tutorial"><span class="toolbar-icon tutorial-icon" aria-hidden="true"></span><span class="toolbar-label tutorial-label">Tutorial</span></button>
-      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Ajustar tema e tamanho do texto" title="Ajustar tema e tamanho do texto"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Tema</span></button>
+      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Ajustar aparência da leitura" title="Ajustar aparência da leitura"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Tema</span></button>
     </div>
   </header>
   <div class="reading-progress" aria-hidden="true"><span id="progress"></span></div>
@@ -132,6 +132,29 @@
         <output id="reading-font-size" for="reading-font-smaller reading-font-larger">100%</output>
         <button type="button" id="reading-font-larger" aria-label="Aumentar tamanho do texto">A+</button>
       </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-alignment-heading">
+      <h3 id="reading-alignment-heading">Alinhamento</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-alignment-heading">
+        <button type="button" data-layout-option="readingAlignment" value="left" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>À esquerda</button>
+        <button type="button" data-layout-option="readingAlignment" value="justify" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>Justificado</button>
+      </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-margins-heading">
+      <h3 id="reading-margins-heading">Margens</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-margins-heading">
+        <button type="button" data-layout-option="readingMargins" value="standard" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>Padrão</button>
+        <button type="button" data-layout-option="readingMargins" value="medium" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Médias</button>
+        <button type="button" data-layout-option="readingMargins" value="wide" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Largas</button>
+      </div>
+    </section>
+    <section class="reading-layout" aria-labelledby="reading-columns-heading">
+      <h3 id="reading-columns-heading">Colunas</h3>
+      <div class="layout-options" role="group" aria-labelledby="reading-columns-heading">
+        <button type="button" data-layout-option="readingColumns" value="one" aria-pressed="true"><span class="layout-icon" aria-hidden="true"></span>Uma</button>
+        <button type="button" data-layout-option="readingColumns" value="two" aria-pressed="false"><span class="layout-icon" aria-hidden="true"></span>Duas</button>
+      </div>
+      <p class="layout-note">Duas colunas quando houver espaço na tela.</p>
     </section>
   </dialog>
   <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">
