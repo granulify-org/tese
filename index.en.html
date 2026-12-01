@@ -28,7 +28,7 @@
       <a aria-label="Annotations" class="toolbar-button review-link" href="#anotacoes" id="open-review" title="Annotations"><span aria-hidden="true" class="toolbar-icon review-icon"></span><span class="toolbar-label">Annotations</span></a>
       <button aria-controls="guide" aria-expanded="false" aria-label="Reading guide" class="toolbar-button" id="open-guide" title="Reading guide" type="button"><span aria-hidden="true" class="toolbar-icon guide-book-icon"></span><span class="toolbar-label">Guide</span></button>
       <button aria-controls="tutorial-dialog" aria-haspopup="dialog" aria-label="Open tutorial" class="toolbar-button" id="open-tutorial" title="Tutorial" type="button"><span aria-hidden="true" class="toolbar-icon tutorial-icon"></span><span class="toolbar-label tutorial-label">Tutorial</span></button>
-      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Change reading theme" title="Change reading theme"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Theme</span></button>
+      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Change reading theme and text size" title="Change reading theme and text size"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Theme</span></button>
     </div>
   </header>
   <div aria-hidden="true" class="reading-progress"><span id="progress"></span></div>
@@ -2958,6 +2958,14 @@ ISSN 0164-1212.
       <button class="theme-option" type="button" data-reading-theme="paper" aria-pressed="false"><span class="theme-swatch" aria-hidden="true">Aa</span>Paper</button>
       <button class="theme-option" type="button" data-reading-theme="dark" aria-pressed="false"><span class="theme-swatch" aria-hidden="true">Aa</span>Dark</button>
     </div>
+    <section class="reading-size" aria-labelledby="reading-size-heading">
+      <h3 id="reading-size-heading">Text size</h3>
+      <div class="reading-size-controls">
+        <button type="button" id="reading-font-smaller" aria-label="Decrease text size">A−</button>
+        <output id="reading-font-size" for="reading-font-smaller reading-font-larger">100%</output>
+        <button type="button" id="reading-font-larger" aria-label="Increase text size">A+</button>
+      </div>
+    </section>
   </dialog>
   <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">
     <header class="figure-preview-bar">

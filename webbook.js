@@ -10,6 +10,7 @@ const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const tidy = (value) => value.replace(/\s+/g, ' ').trim();
+const dataTableSelector = 'table.tabular, table.longtable';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -38,10 +39,17 @@ function illustrationIndex() {
   return index;
 }
 
+function tableForDestination(destination) {
+  if (!destination) return;
+  const table = destination.closest(dataTableSelector);
+  if (table) return table;
+  const container = destination.closest('.table, figure') || (destination.matches('a[id]:not([href])')
+    ? (destination.closest('p') || destination).nextElementSibling : null);
+  return container?.matches(dataTableSelector) ? container : container?.querySelector(dataTableSelector);
+}
+
 function guideTable(section) {
-  const anchor = document.getElementById(INDICE_TESE.guideSections[section]);
-  const container = anchor?.closest('.table, figure') || (anchor?.closest('p') || anchor)?.nextElementSibling;
-  return container?.matches('table') ? container : container?.querySelector('table');
+  return tableForDestination(document.getElementById(INDICE_TESE.guideSections[section]));
 }
 
 function guideTableRows(section, pattern) {
@@ -279,6 +287,7 @@ function guideItem({ type, key, entry }) {
   if (entry.href) {
     item.href = entry.href;
     item.classList.add('guide-index-link');
+    if (type === 'tabelas') markTablePreview(item);
   } else {
     item.type = 'button';
     item.dataset.category = type;
@@ -433,6 +442,7 @@ function positionEntryPopup() {
 function definitionLink(label, anchor) {
   const link = element('a', 'definition-source', label);
   link.href = '#' + anchor;
+  if (markTablePreview(link)) return link;
   link.addEventListener('click', (event) => {
     event.preventDefault();
     closeEntryPopup({ restore: false });
@@ -672,6 +682,8 @@ function formatTable(table) {
 }
 
 function updateTableOverflow() {
+  const previewScroll = $('.table-scroll', figurePreviewStage);
+  if (previewScroll) previewScroll.previousElementSibling.hidden = previewScroll.scrollWidth <= previewScroll.clientWidth + 1;
   if (!chapter) return;
   for (const scroll of $$('.table-scroll', chapter)) {
     const overflowing = scroll.scrollWidth > scroll.clientWidth + 1;
@@ -680,14 +692,44 @@ function updateTableOverflow() {
   }
 }
 
-function linkedFigure(link) {
-  if (link.classList.contains('figure-image')) return link.closest('figure');
+function linkedDestination(link) {
   const href = link.getAttribute('href');
   if (!href?.startsWith('#')) return;
-  let id;
-  try { id = decodeURIComponent(href.slice(1)); } catch { return; }
-  const figure = document.getElementById(id)?.closest('figure');
+  try { return document.getElementById(decodeURIComponent(href.slice(1))); } catch { return; }
+}
+
+function linkedFigure(link) {
+  if (link.classList.contains('figure-image')) return link.closest('figure');
+  const figure = linkedDestination(link)?.closest('figure');
   if (figure?.querySelector('img')) return figure;
+}
+
+function markTablePreview(link) {
+  if (!tableForDestination(linkedDestination(link))) return false;
+  link.setAttribute('aria-haspopup', 'dialog');
+  link.setAttribute('aria-controls', figurePreview.id);
+  return true;
+}
+
+function preparePreview(title, caption, target, tableMode) {
+  closeQuote();
+  window.WEBBOOK_FIGURE_PLAYBACK?.pause();
+  pauseFigurePreview = undefined;
+  figurePreview.classList.toggle('table-preview', tableMode);
+  $('#figure-preview-title').textContent = title;
+  $('#figure-preview-caption').textContent = caption;
+  figurePreviewSource.hash = target;
+  figurePreviewControls.replaceChildren();
+}
+
+function showPreview(opener) {
+  if (figurePreview.open) {
+    $('#close-figure-preview').focus({ preventScroll: true });
+  } else {
+    figurePreviewOpener = opener;
+    figurePreview.showModal();
+  }
+  figurePreview.scrollTop = 0;
 }
 
 function openFigurePreview(figure, opener) {
@@ -698,13 +740,8 @@ function openFigurePreview(figure, opener) {
   const title = captionNumber.replace(/[:–—-]$/, '') || translate('Prévia da figura');
   const target = $('a[id]', figure)?.id || figure.id;
 
-  closeQuote();
   closeEntryPopup({ restore: false });
-  window.WEBBOOK_FIGURE_PLAYBACK?.pause();
-  figurePreviewOpener = opener;
-  $('#figure-preview-title').textContent = title;
-  $('#figure-preview-caption').textContent = captionText.slice(captionNumber.length).trim();
-  figurePreviewSource.hash = target;
+  preparePreview(title, captionText.slice(captionNumber.length).trim(), target, false);
 
   const artwork = element('div', 'figure-preview-artwork');
   const image = element('img');
@@ -725,12 +762,63 @@ function openFigurePreview(figure, opener) {
   image.src = original.currentSrc || original.src;
   artwork.append(image);
   figurePreviewStage.replaceChildren(artwork);
-  figurePreviewControls.replaceChildren();
   pauseFigurePreview = window.WEBBOOK_FIGURE_PLAYBACK?.attach(artwork, image, {
     language, translate, element, controls: figurePreviewControls
   });
-  figurePreview.showModal();
-  figurePreview.scrollTop = 0;
+  showPreview(opener);
+}
+
+function clonePreviewTable(table) {
+  const copy = table.cloneNode(true);
+  const ids = new Map();
+  for (const node of [copy, ...$$('[id]', copy)]) {
+    if (!node.id) continue;
+    const cloneId = `preview-${node.id}`;
+    ids.set(node.id, cloneId);
+    node.id = cloneId;
+  }
+  for (const attr of ['headers', 'aria-labelledby', 'aria-describedby']) {
+    for (const node of $$(`[${attr}]`, copy)) {
+      const tokens = node.getAttribute(attr).trim().split(/\s+/);
+      node.setAttribute(attr, tokens.map((id) => ids.get(id) || id).join(' '));
+    }
+  }
+  for (const button of $$('button.term', copy)) button.replaceWith(...button.childNodes);
+  copy.caption?.remove();
+  copy.setAttribute('aria-labelledby', 'figure-preview-title');
+  return copy;
+}
+
+function openTablePreview(table, destination, opener) {
+  const originalCaption = table.caption || $('figcaption', table.closest('figure') || table);
+  const caption = tidy(originalCaption?.textContent || '');
+  const [, title, description] = /^((?:Tabela|Table)\s+\d+(?:\.\d+)*)\s*[:–—-]\s*(.*)$/.exec(caption) || [];
+  const row = destination.closest('tr');
+  const isRow = row?.closest('table') === table && !row.hidden;
+  preparePreview(title || translate('Prévia da tabela'), description || caption, isRow && row.id ? row.id : table.id, true);
+
+  const scroll = element('div', 'table-scroll');
+  scroll.dataset.columns = table.parentElement.dataset.columns || '';
+  scroll.toggleAttribute('data-matrix', table.closest('.chapter')?.id === 'apendice-a' && Number(scroll.dataset.columns) >= 8);
+  scroll.tabIndex = 0;
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-labelledby', 'figure-preview-title');
+  const hint = element('p', 'table-preview-hint', translate('Role na horizontal para ver todas as colunas.'));
+  hint.hidden = true;
+  const copy = clonePreviewTable(table);
+  const selected = isRow ? copy.rows[row.rowIndex] : null;
+  if (selected) {
+    selected.classList.add('table-preview-row');
+    selected.setAttribute('aria-current', 'true');
+  }
+  scroll.append(copy);
+  figurePreviewStage.replaceChildren(hint, scroll);
+  showPreview(opener);
+  updateTableOverflow();
+  if (selected) {
+    const headerHeight = copy.tHead?.getBoundingClientRect().height || 0;
+    scroll.scrollTop = selected.getBoundingClientRect().top - scroll.getBoundingClientRect().top - headerHeight - 8;
+  }
 }
 
 function enhanceChapter(article) {
@@ -792,6 +880,7 @@ function enhanceChapter(article) {
     trigger.setAttribute('aria-controls', 'entry-popup');
   }
   for (const link of $$('a[href^="#"], a.figure-image', article)) {
+    if (markTablePreview(link)) continue;
     if (!linkedFigure(link)) continue;
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', 'figure-preview');
@@ -1626,6 +1715,7 @@ function searchResults() {
       const end = Math.min(passage.text.length, start + 155);
       const excerpt = (start ? '…' : '') + passage.text.slice(start, end) + (end < passage.text.length ? '…' : '');
       link.href = '#' + passage.id;
+      markTablePreview(link);
       link.append(element('strong', '', passage.context), element('span', '', excerpt));
       results.append(link);
     }
@@ -1692,6 +1782,22 @@ bookChapters.addEventListener('click', (event) => {
 
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (link && isPlainClick(event)) {
+    const destination = linkedDestination(link);
+    const table = tableForDestination(destination);
+    if (table) {
+      event.preventDefault();
+      openTablePreview(table, destination, link);
+      return;
+    }
+    if (destination && figurePreview.open && figurePreview.contains(link)) {
+      event.preventDefault();
+      goFromPreview(destination.id);
+      return;
+    }
+  }
+  if (figurePreview.contains(event.target)) return;
   const trigger = event.target.closest('[data-entry]');
   if (trigger) {
     const { category, entry } = trigger.dataset;
@@ -1708,7 +1814,6 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (!entryPopup.contains(event.target)) closeEntryPopup({ restore: false });
-  const link = event.target.closest('a[href^="#"]');
   if (link) {
     if (searchDialog.open) searchDialog.close();
     if (openDrawer === 'contents' || (openDrawer === 'guide' && link.classList.contains('guide-index-link'))) {
@@ -1787,13 +1892,19 @@ $('#search-form').addEventListener('submit', (event) => event.preventDefault());
 searchInput.addEventListener('input', searchResults);
 searchDialog.addEventListener('click', (event) => { if (event.target === searchDialog) searchDialog.close(); });
 $('#close-figure-preview').addEventListener('click', () => figurePreview.close());
+function goFromPreview(id) {
+  figurePreviewOpener = undefined;
+  figurePreview.close();
+  if (searchDialog.open) searchDialog.close();
+  closeEntryPopup({ restore: false });
+  setDrawer(undefined, { restore: false });
+  reader.focus({ preventScroll: true });
+  goTo(id);
+}
 figurePreviewSource.addEventListener('click', (event) => {
   if (!isPlainClick(event)) return;
   event.preventDefault();
-  figurePreviewOpener = undefined;
-  figurePreview.close();
-  reader.focus({ preventScroll: true });
-  goTo(figurePreviewSource.hash.slice(1));
+  goFromPreview(figurePreviewSource.hash.slice(1));
 });
 figurePreview.addEventListener('close', () => {
   if (figurePreview.open) return;
@@ -1801,6 +1912,7 @@ figurePreview.addEventListener('close', () => {
   pauseFigurePreview = undefined;
   figurePreviewStage.replaceChildren();
   figurePreviewControls.replaceChildren();
+  figurePreview.classList.remove('table-preview');
   figurePreviewOpener?.focus({ preventScroll: true });
   figurePreviewOpener = undefined;
 });
@@ -1914,6 +2026,11 @@ window.addEventListener('scroll', () => {
 window.addEventListener('resize', updateProgress);
 window.addEventListener('resize', queueLineNumbers);
 window.addEventListener('resize', updateTableOverflow);
+window.addEventListener('reading-font-size-change', () => {
+  queueLineNumbers();
+  updateTableOverflow();
+  updateProgress();
+});
 if ('ResizeObserver' in window) {
   new ResizeObserver(() => {
     updateTableOverflow();

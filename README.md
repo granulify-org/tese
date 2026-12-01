@@ -7,6 +7,7 @@ Use **EN** no cabeçalho para abrir a [edição inglesa](index.en.html) e **PT**
 Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro de abertura do tutorial. A edição inglesa grava chaves com o prefixo `granulify-webbook:en:`. As chaves existentes do português continuam válidas, incluindo `granulify-webbook:annotation:`.
 
 - **Tema** no cabeçalho alterna entre **Claro**, **Papel** e **Escuro**. A escolha fica salva no navegador para as duas edições.
+- Em **Tema**, use **A−** e **A+** para ajustar o tamanho do texto entre 80% e 150%. A preferência acompanha as duas edições. A numeração das linhas se ajusta às novas quebras, e as marcações acompanham o trecho salvo.
 - **Tutorial** apresenta as principais funcionalidades na primeira visita. Use **Tutorial** no cabeçalho para reabri-lo a qualquer momento.
 - **Sumário** para navegar pelos nove capítulos, pelo Resumo, pelas referências e pelos quatro apêndices. O botão no cabeçalho recolhe ou reabre o sumário.
 - **Guia de leitura** para consultar siglas, identificadores das equipes e produtos, conceitos selecionados e as 13 equações numeradas. Abra os grupos recolhíveis na barra lateral ou use o filtro para ver as entradas correspondentes. Selecione um termo sublinhado ou o botão de uma equação para abrir a explicação junto ao trecho. O botão **Guia**, no cabeçalho, abre a barra lateral de consulta.
@@ -14,7 +15,8 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - No mesmo grupo, os itens **A1 a A11** mostram as evidências da triangulação e as trilhas de T1 e T2. Busque **C1** ou **C2** para ver as entradas do mapeamento e do formulário da reaplicação com a origem de cada uma.
 - **IC1 a IC7** e **EC1 a EC6** levam aos critérios de seleção. **P01 a P31** levam ao estudo no corpus e à sua linha nas duas matrizes do Apêndice A. O grupo também inclui os itens **B1 a B4**, os rótulos da triangulação e os estratos Qualis reportados na tese.
 - **Busca** por palavras, siglas ou fórmulas. O atalho `/` abre a busca.
-- **Tabelas** e **Figuras** no Guia de leitura levam direto ao item no capítulo ou apêndice. Filtre pelo título ou pelo número.
+- **Tabelas** e **Figuras** no Guia de leitura podem ser filtradas pelo título ou pelo número. As entradas de figuras levam ao item no capítulo ou apêndice.
+- As referências a tabelas no texto, no Guia e na busca abrem a prévia em tela cheia. Ela tem cabeçalho fixo, rolagem e texto selecionável. Quando a referência aponta para uma linha, a prévia abre com essa linha em destaque. Use **Ver no texto** para ir até o conteúdo no capítulo.
 - Clique numa referência a uma figura no texto ou na própria imagem para abrir a prévia em tela cheia. Use **Fechar** ou `Esc` para voltar ao ponto de leitura, ou **Ver no texto** para ir até a figura.
 - As figuras 1, 9, 10 e 13 a 18 têm **Reproduzir** no capítulo e na prévia em tela cheia. Cada etapa dura 1,8 segundo. Use as setas para percorrer as etapas no seu ritmo. O botão **↻** pausa a reprodução e volta à primeira etapa. Na Figura 18, o mesmo mês é destacado em T1 e T2, com os valores da Tabela 32.
 - Os números de linha aparecem por padrão. Use **Linhas** para ocultá-los ou mostrá-los. A contagem recomeça em cada capítulo e acompanha a largura da leitura.

@@ -11,6 +11,7 @@ window.WEBBOOK_STRINGS = {
   "Tabelas da tese": "Thesis tables",
   "Figuras da tese": "Thesis figures",
   "Prévia da figura": "Figure preview",
+  "Prévia da tabela": "Table preview",
   "Não foi possível carregar a figura.": "The figure could not be loaded.",
   "Reprodução da Figura {number}": "Figure {number} playback",
   "Reproduzir": "Play",

@@ -21,6 +21,7 @@
   --math: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
   --bar: 3.8rem;
   --gutter: clamp(1.05rem, 3.2vw, 3.5rem);
+  --reading-scale: 1;
 }
 
 @media screen {
@@ -358,7 +359,7 @@ body.drawer-visible { overflow: hidden; }
 .cover-resource a { font-weight: 650; }
 .cover-resource a:hover { color: var(--ink); }
 
-.chapter { min-width: 0; font: 1.197rem/1.72 var(--book); }
+.chapter { min-width: 0; font: calc(1.197rem * var(--reading-scale))/1.72 var(--book); }
 #book-chapters {
   --comment-gutter: 0rem;
   --line-gutter: 0rem;
@@ -464,14 +465,14 @@ body.drawer-visible { overflow: hidden; }
 .chapter p:empty { display: none; }
 .chapter .chapter-badge { color: var(--muted); font: 700 .8rem/1.35 var(--ui); letter-spacing: .09em; text-transform: uppercase; margin: 0 0 .5rem; }
 .chapter h2, .chapter h3, .chapter h4, .chapter h5 { font-family: var(--book); line-height: 1.19; margin: 1.7em 0 .45em; }
-.chapter h2 { margin: .1rem 0 .68em; font-size: clamp(2rem, 3vw, 2.8rem); font-weight: 650; letter-spacing: -.032em; }
-.chapter h3 { font-size: clamp(1.43rem, 2vw, 1.78rem); letter-spacing: -.018em; }
-.chapter h4 { font-size: 1.28rem; }
-.chapter h5 { font-size: 1.13rem; }
+.chapter h2 { margin: .1rem 0 .68em; font-size: calc(clamp(2rem, 3vw, 2.8rem) * var(--reading-scale)); font-weight: 650; letter-spacing: -.032em; }
+.chapter h3 { font-size: calc(clamp(1.43rem, 2vw, 1.78rem) * var(--reading-scale)); letter-spacing: -.018em; }
+.chapter h4 { font-size: calc(1.28rem * var(--reading-scale)); }
+.chapter h5 { font-size: calc(1.13rem * var(--reading-scale)); }
 .chapter .titlemark { font-family: var(--ui); font-size: .73em; font-weight: 620; color: var(--muted); margin-right: .22rem; }
 .chapter a:not([href]) { text-decoration: none; }
-.chapter [class*="phvb"], .chapter [class*="cmb"] { font-weight: 700; }
-.chapter [class*="phvro"], .chapter [class*="cmti"] { font-style: italic; }
+:is(.chapter, .table-preview) :is([class*="phvb"], [class*="cmb"]) { font-weight: 700; }
+:is(.chapter, .table-preview) :is([class*="phvro"], [class*="cmti"]) { font-style: italic; }
 .chapter [class*="ectt"], .chapter code, .chapter pre { font-family: ui-monospace, monospace; font-size: .86em; }
 .chapter pre { overflow-x: auto; background: var(--wash); padding: .9rem; }
 .chapter li + li { margin-top: .3em; }
@@ -488,7 +489,7 @@ body.drawer-visible { overflow: hidden; }
 }
 .term:hover { background: var(--faint); text-decoration-style: solid; }
 .inline-math { border-bottom: 1px dotted var(--muted); line-height: 1; }
-.chapter math { font-family: var(--math); }
+:is(.chapter, .table-preview) math { font-family: var(--math); }
 .chapter math[display="inline"] { font-size: 1em; }
 .formula-frame {
   padding: .7rem .8rem;
@@ -528,7 +529,7 @@ body.drawer-visible { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .figure-playback-cursor { transition: none; }
 }
-.chapter figcaption, .chapter caption { text-align: left; font: 600 .88rem/1.5 var(--ui); padding: 0 0 .55rem; }
+.chapter figcaption, .chapter caption { text-align: left; font: 600 calc(.88rem * var(--reading-scale))/1.5 var(--ui); padding: 0 0 .55rem; }
 .chapter figcaption .id, .chapter caption .id { font-weight: 780; }
 .chapter figure > p { font: .84rem/1.5 var(--ui); margin: .5rem 0; color: var(--muted); }
 .chapter .table-figure:has(+ .table-source) { margin-bottom: .55rem; }
@@ -539,14 +540,14 @@ body.drawer-visible { overflow: hidden; }
 .table-scroll[data-columns="3"] { --table-min-width: 20rem; }
 .table-scroll[data-columns="4"] { --table-min-width: 24rem; }
 .table-scroll[data-columns="5"] > .longtable { --table-min-width: 42rem; }
-.table-scroll > table { width: 100%; min-width: var(--table-min-width, 28rem); border-collapse: collapse; font: .9rem/1.45 var(--ui); font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+.table-scroll > table { width: 100%; min-width: var(--table-min-width, 28rem); border-collapse: collapse; font: calc(.9rem * var(--reading-scale))/1.45 var(--ui); font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 .table-scroll td, .table-scroll th { padding: .52rem .58rem; border-bottom: 1px solid var(--faint); vertical-align: top; text-align: start; }
 .table-scroll thead th { background: var(--wash); border-bottom-color: var(--rule); font-weight: 700; }
 .table-scroll tbody > tr:nth-child(even of :not([hidden])) { background: var(--subtle); }
 .table-scroll td p, .table-scroll th p { margin: 0; }
 .table-scroll caption { padding: .55rem 0; }
 .book-notes { border-top: 1px solid var(--rule); margin-top: 2.25rem; }
-.book-notes aside { font-size: .93rem; }
+.book-notes aside { font-size: calc(.93rem * var(--reading-scale)); }
 .thebibliography dd { margin: .75rem 0 1rem; }
 .pagination { display: flex; gap: .8rem; justify-content: space-between; padding: 1rem 0; margin-top: 2.2rem; border-top: 1px solid var(--rule); }
 .pagination-link { min-width: 0; display: grid; text-decoration: none; }
@@ -835,6 +836,20 @@ body.drawer-visible { overflow: hidden; }
   color: var(--ink);
   font: 620 1.65rem/1 var(--book);
 }
+.reading-size { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--rule); }
+.reading-size h3 { margin: 0 0 .48rem; font: 680 .86rem/1.35 var(--ui); }
+.reading-size-controls { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; gap: .4rem; align-items: center; }
+.reading-size-controls button {
+  min-height: 2.75rem;
+  padding: .28rem;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font: 650 .98rem/1 var(--ui);
+}
+.reading-size-controls button:hover:not([aria-disabled="true"]) { background: var(--wash); }
+.reading-size-controls button[aria-disabled="true"] { color: var(--muted); cursor: default; opacity: .6; }
+.reading-size-controls output { text-align: center; font: 650 .92rem/1.35 var(--ui); font-variant-numeric: tabular-nums; }
 html:has(.figure-preview[open]) { overflow: hidden; }
 .figure-preview[open] {
   display: grid;
@@ -907,6 +922,36 @@ html:has(.figure-preview[open]) { overflow: hidden; }
 #figure-preview-caption, .figure-preview-message { font: .86rem/1.45 var(--ui); color: var(--muted); }
 #figure-preview-caption { margin-block: 0; }
 #figure-preview-caption:empty, #figure-preview-playback:empty { display: none; }
+.table-preview .figure-preview-stage {
+  grid-template-rows: auto minmax(0, 1fr);
+  place-items: stretch;
+  gap: .4rem;
+  container-type: normal;
+  min-height: 0;
+  padding-inline: clamp(.6rem, 3vw, 2rem);
+}
+.table-preview-hint { margin: 0; color: var(--muted); font: .82rem/1.4 var(--ui); }
+.table-preview .table-scroll {
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  overflow: auto;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+.table-preview .table-scroll:focus-visible { outline-offset: -2px; }
+.table-preview .table-scroll > table { border-collapse: separate; border-spacing: 0; }
+.table-preview thead { position: sticky; top: 0; z-index: 2; }
+.table-preview-row > * { background: var(--highlight-panel); }
+.table-preview [data-matrix] tr > :first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--paper);
+  box-shadow: 1px 0 var(--rule);
+}
+.table-preview [data-matrix] thead th:first-child { background: var(--wash); }
+.table-preview [data-matrix] .table-preview-row > :first-child { background: var(--highlight-panel); }
 .tutorial-dialog {
   width: min(34rem, calc(100% - 1.5rem));
   max-height: calc(100dvh - 1.5rem);
@@ -960,7 +1005,7 @@ html:has(.figure-preview[open]) { overflow: hidden; }
   .contents.drawer-open { display: block; left: 0; }
   .book-cover { padding: 1rem 0 1.35rem; margin-bottom: 1.6rem; }
   .book-cover h1 { font-size: clamp(1.92rem, 5.5vw, 2.7rem); }
-  .chapter { font-size: 1.1rem; }
+  .chapter { font-size: calc(1.1rem * var(--reading-scale)); }
 }
 @media (max-width: 580px) {
   .book-credits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .87rem .7rem; }
@@ -990,6 +1035,7 @@ html:has(.figure-preview[open]) { overflow: hidden; }
   .masthead-actions .toolbar-button { padding-inline: .17rem; }
 }
 @media print {
+  body { --reading-scale: 1; }
   .masthead, .reading-progress, .contents, .guide, .pagination, #line-numbers, #line-comments, #reading-marker, .entry-popup, .quote-popup, .drawer-backdrop, .tutorial-dialog, .theme-dialog, .chapter .table-scroll-hint { display: none; }
   .workspace { display: block; padding: 0; }
   #book-chapters { padding-inline-start: 0; }
