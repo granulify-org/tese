@@ -6,6 +6,7 @@ Use **EN** no cabeçalho para abrir a [edição inglesa](index.en.html) e **PT**
 
 Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro de abertura do tutorial. A edição inglesa grava chaves com o prefixo `granulify-webbook:en:`. As chaves existentes do português continuam válidas, incluindo `granulify-webbook:annotation:`.
 
+- **Tema** no cabeçalho alterna entre **Claro**, **Papel** e **Escuro**. A escolha fica salva no navegador para as duas edições.
 - **Tutorial** apresenta as principais funcionalidades na primeira visita. Use **Tutorial** no cabeçalho para reabri-lo a qualquer momento.
 - **Sumário** para navegar pelos nove capítulos, pelo Resumo, pelas referências e pelos quatro apêndices. O botão no cabeçalho recolhe ou reabre o sumário.
 - **Guia de leitura** para consultar siglas, identificadores das equipes e produtos, conceitos selecionados e as 13 equações numeradas. Abra os grupos recolhíveis na barra lateral ou use o filtro para ver as entradas correspondentes. Selecione um termo sublinhado ou o botão de uma equação para abrir a explicação junto ao trecho. O botão **Guia**, no cabeçalho, abre a barra lateral de consulta.

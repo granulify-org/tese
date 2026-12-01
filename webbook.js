@@ -176,6 +176,7 @@ const filter = $('#guide-filter');
 const searchDialog = $('#search-dialog');
 const searchButton = $('#open-search');
 const searchInput = $('#search-input');
+const themeDialog = $('#theme-dialog');
 const figurePreview = $('#figure-preview');
 const figurePreviewStage = $('#figure-preview-stage');
 const figurePreviewControls = $('#figure-preview-playback');
@@ -1259,7 +1260,7 @@ function positionQuote() {
 }
 
 function updateQuote() {
-  if (!chapter || !reviewPage.hidden || selectingWithMouse || entryAnchor || openDrawer || searchDialog.open || tutorialDialog.open || figurePreview.open ||
+  if (!chapter || !reviewPage.hidden || selectingWithMouse || entryAnchor || openDrawer || searchDialog.open || themeDialog.open || tutorialDialog.open || figurePreview.open ||
       (activeQuote && quotePopup.contains(document.activeElement))) return;
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
@@ -1868,7 +1869,7 @@ quoteComments.addEventListener('change', () => {
 });
 
 document.addEventListener('keydown', (event) => {
-  if (tutorialDialog.open || figurePreview.open) return;
+  if (themeDialog.open || tutorialDialog.open || figurePreview.open) return;
   if (event.key === 'Escape' && entryAnchor) closeEntryPopup();
   if (event.key === 'Escape' && activeQuote) closeQuote({ restore: true });
   if (event.key === 'Tab' && !event.shiftKey && !quotePopup.hidden &&

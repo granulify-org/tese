@@ -4,6 +4,7 @@
   <meta content="width=device-width, initial-scale=1" name="viewport"/>
   <meta content="The Granulify thesis, with the complete English translation and a guide to acronyms, concepts, and formulas." name="description"/>
   <title>Granulify · Webbook</title>
+  <script src="reading-theme.js"></script>
   <link href="webbook.css" rel="stylesheet"/>
   <link href="index.en.html" hreflang="en" rel="alternate"/>
   <script defer="" src="assets/indice.en.js"></script>
@@ -27,6 +28,7 @@
       <a aria-label="Annotations" class="toolbar-button review-link" href="#anotacoes" id="open-review" title="Annotations"><span aria-hidden="true" class="toolbar-icon review-icon"></span><span class="toolbar-label">Annotations</span></a>
       <button aria-controls="guide" aria-expanded="false" aria-label="Reading guide" class="toolbar-button" id="open-guide" title="Reading guide" type="button"><span aria-hidden="true" class="toolbar-icon guide-book-icon"></span><span class="toolbar-label">Guide</span></button>
       <button aria-controls="tutorial-dialog" aria-haspopup="dialog" aria-label="Open tutorial" class="toolbar-button" id="open-tutorial" title="Tutorial" type="button"><span aria-hidden="true" class="toolbar-icon tutorial-icon"></span><span class="toolbar-label tutorial-label">Tutorial</span></button>
+      <button type="button" class="toolbar-button" id="open-theme" aria-haspopup="dialog" aria-controls="theme-dialog" aria-label="Change reading theme" title="Change reading theme"><span class="toolbar-icon theme-icon" aria-hidden="true"></span><span class="toolbar-label theme-label">Theme</span></button>
     </div>
   </header>
   <div aria-hidden="true" class="reading-progress"><span id="progress"></span></div>
@@ -2948,6 +2950,14 @@ ISSN 0164-1212.
     <div class="dialog-bar"><h2 id="search-heading">Search the thesis</h2><button aria-label="Close search" data-close-dialog="" type="button">×</button></div>
     <form id="search-form" role="search"><label class="global-search"><span aria-hidden="true" class="search-icon"></span><span class="sr-only">Search the thesis or the reading guide</span><input autocomplete="off" autofocus="" id="search-input" placeholder="Search the thesis or the reading guide…" type="search"/></label></form>
     <div aria-live="polite" id="search-results"></div>
+  </dialog>
+  <dialog id="theme-dialog" class="theme-dialog" aria-labelledby="theme-title">
+    <header class="dialog-bar"><h2 id="theme-title">Reading theme</h2><button type="button" id="close-theme" aria-label="Close theme selector">×</button></header>
+    <div class="theme-options" role="group" aria-labelledby="theme-title">
+      <button class="theme-option" type="button" data-reading-theme="light" aria-pressed="true"><span class="theme-swatch" aria-hidden="true">Aa</span>Light</button>
+      <button class="theme-option" type="button" data-reading-theme="paper" aria-pressed="false"><span class="theme-swatch" aria-hidden="true">Aa</span>Paper</button>
+      <button class="theme-option" type="button" data-reading-theme="dark" aria-pressed="false"><span class="theme-swatch" aria-hidden="true">Aa</span>Dark</button>
+    </div>
   </dialog>
   <dialog id="figure-preview" class="figure-preview" aria-labelledby="figure-preview-title">
     <header class="figure-preview-bar">
