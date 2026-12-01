@@ -1230,6 +1230,30 @@ function syncStoredAnnotations() {
     ...saved.filter((item) => !sessionAnnotationKeys.has(annotationKey(item))), ...sessionItems);
 }
 
+function changeAnnotation(item, changes) {
+  Object.assign(item, changes);
+  if (!item.highlighted) delete item.color;
+  const retained = Boolean(item.highlighted || item.comment);
+  const index = annotations.indexOf(item);
+  if (retained && index === -1) annotations.push(item);
+  if (!retained && index !== -1) annotations.splice(index, 1);
+
+  const key = annotationKey(item);
+  try {
+    if (retained) localStorage.setItem(key, JSON.stringify(item));
+    else localStorage.removeItem(key);
+    sessionAnnotationKeys.delete(key);
+    return { retained, stored: true };
+  } catch {
+    sessionAnnotationKeys.add(key);
+    return { retained, stored: false };
+  }
+}
+
+function annotationFeedback(message, stored) {
+  return stored ? message : message + ' ' + translate('Alteração disponível apenas nesta sessão.');
+}
+
 function resolveAnnotation(item, text, nodes) {
   let { start } = item;
   if (!text.startsWith(item.text, start)) {
@@ -1499,32 +1523,16 @@ function saveAnnotation(changes, message) {
   const item = quote.annotation || {
     chapter: chapter.id, start: quote.start, text: quote.range.toString(), highlighted: false, comment: ''
   };
-  Object.assign(item, changes, { section: quoteSection(chapter, quote.range) });
-  if (!item.highlighted) delete item.color;
-  if (item.highlighted || item.comment) {
-    if (!quote.annotation) annotations.push(item);
-    quote.annotation = item;
-  } else {
-    annotations.splice(annotations.indexOf(item), 1);
-    quote.annotation = undefined;
-    if (quote.group) {
-      quote.returnTo = quote.group.find((other) => other !== item) || item;
-      quote.group = undefined;
-    }
-  }
-  const key = annotationKey(item);
-  try {
-    if (quote.annotation) localStorage.setItem(key, JSON.stringify(item));
-    else localStorage.removeItem(key);
-    sessionAnnotationKeys.delete(key);
-  } catch {
-    sessionAnnotationKeys.add(key);
-    message += ' ' + translate('Alteração disponível apenas nesta sessão.');
+  const { retained, stored } = changeAnnotation(item, { ...changes, section: quoteSection(chapter, quote.range) });
+  quote.annotation = retained ? item : undefined;
+  if (!retained && quote.group) {
+    quote.returnTo = quote.group.find((other) => other !== item) || item;
+    quote.group = undefined;
   }
   updateAnnotations();
   updateQuoteActions();
   window.getSelection()?.removeAllRanges();
-  quoteFeedback.textContent = message;
+  quoteFeedback.textContent = annotationFeedback(message, stored);
   positionQuote();
 }
 
@@ -1573,6 +1581,27 @@ function annotationType(item) {
   return translate(item.highlighted ? 'Comentário e destaque' : 'Comentário');
 }
 
+function removeReviewAnnotation(item, changes, message, button) {
+  const position = $$('.review-item', reviewList).indexOf(button.closest('.review-item'));
+  const id = annotationId(item);
+  syncStoredAnnotations();
+  const current = annotations.find((annotation) => annotationId(annotation) === id);
+  const result = current && changeAnnotation(current, changes);
+  renderReview();
+  const rows = $$('.review-item', reviewList);
+  const row = rows[Math.min(position, rows.length - 1)];
+  const target = row?.querySelector('a, button') || reviewPage;
+  target.focus({ preventScroll: true });
+  if (result) reviewFeedback.textContent = annotationFeedback(message, result.stored);
+}
+
+function reviewRemovalButton(item, label, changes, message) {
+  const button = element('button', '', translate(label));
+  button.type = 'button';
+  button.addEventListener('click', () => removeReviewAnnotation(item, changes, translate(message), button));
+  return button;
+}
+
 function renderReview() {
   const byChapter = new Map(chapters.map((article) => [article.id, []]));
   let comments = 0;
@@ -1614,11 +1643,15 @@ function renderReview() {
       label.append(element('strong', 'review-type', type), ` · ${context}`);
       row.append(label, element('blockquote', 'review-quote', excerpt));
       if (item.comment) row.append(element('p', 'review-comment', item.comment));
+      const actions = element('div', 'review-item-actions');
       if (anchor) {
         const link = element('a', 'review-source', translate('Ver trecho'));
         link.href = '#' + annotationHashPrefix + annotationId(item);
-        row.append(link);
+        actions.append(link);
       }
+      if (item.highlighted) actions.append(reviewRemovalButton(item, 'Remover destaque', { highlighted: false }, 'Destaque removido.'));
+      if (item.comment) actions.append(reviewRemovalButton(item, 'Excluir comentário', { comment: '' }, 'Comentário excluído.'));
+      row.append(actions);
       list.append(row);
       const entry = [`${++number}. ${type} — ${context}`, `“${excerpt}”`];
       if (item.comment) entry.push(`${translate('Comentário')}\n${item.comment}`);

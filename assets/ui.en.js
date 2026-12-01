@@ -169,6 +169,7 @@ window.WEBBOOK_STRINGS = {
   "Remover destaque": "Remove highlight",
   "Destacar": "Highlight",
   "Editar comentário": "Edit comment",
+  "Excluir comentário": "Delete comment",
   "Comentar": "Comment",
   "Trecho copiado.": "Passage copied.",
   "Use Ctrl+C ou ⌘C para copiar.": "Use Ctrl+C or ⌘C to copy.",
