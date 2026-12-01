@@ -2,6 +2,10 @@
 
 Abra `index.html` diretamente no navegador. A leitura, a busca e o guia funcionam localmente. As figuras e o PDF de referência estão em `assets/`.
 
+Use **EN** no cabeçalho para abrir a [edição inglesa](index.en.html) e **PT** para voltar. A edição inglesa inclui o texto da tese, o Guia, a interface e as figuras em inglês. O botão **PDF** abre o original em português.
+
+Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro de abertura do tutorial. A edição inglesa grava chaves com o prefixo `granulify-webbook:en:`. As chaves existentes do português continuam válidas, incluindo `granulify-webbook:annotation:`.
+
 - **Tutorial** apresenta as principais funcionalidades na primeira visita. Use **Tutorial** no cabeçalho para reabri-lo a qualquer momento.
 - **Sumário** para navegar pelos nove capítulos, pelo Resumo, pelas referências e pelos quatro apêndices. O botão no cabeçalho recolhe ou reabre o sumário.
 - **Guia de leitura** para consultar siglas, identificadores das equipes e produtos, conceitos selecionados e as 13 equações numeradas. Abra os grupos recolhíveis na barra lateral ou use o filtro para ver as entradas correspondentes. Selecione um termo sublinhado ou o botão de uma equação para abrir a explicação junto ao trecho. O botão **Guia**, no cabeçalho, abre a barra lateral de consulta.
@@ -14,6 +18,7 @@ Abra `index.html` diretamente no navegador. A leitura, a busca e o guia funciona
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
 - Selecione texto para **Copiar trecho**, **Destacar** ou **Comentar**. A cópia inclui a referência no webbook. Destaques e comentários ficam salvos neste navegador. Use o balão na margem da primeira linha do trecho para reabrir, editar ou excluir o comentário.
 - Abra **Anotações** no cabeçalho ou **Revisar anotações** no fim da tese para conferir todos os comentários e destaques por capítulo. Use **Copiar tudo** para colar o relatório em uma mensagem e enviá-lo ao autor.
+- Use **Baixar JSON** (**Download JSON** na edição inglesa) para exportar apenas as anotações do idioma aberto, com o texto, o comentário e a referência do capítulo.
 - **Escore de Saturação** com exemplo interativo de NB e TV. Os exemplos do guia são didáticos e estão apresentados separadamente do texto da tese.
 
 ## Atualizar a partir do LaTeX
@@ -25,3 +30,5 @@ python3 webtese/tools/build.py
 ```
 
 O gerador usa `make4ht` com MathML e, quando disponível, `pdftoppm` para rasterizar as figuras vetoriais. Ele lê a bibliografia e os auxiliares do LaTeX e não modifica os fontes em `texto/`. As explicações didáticas ficam em `webtese/guia.js`.
+
+O fluxo acima regenera a edição em português. Ao atualizar a tese, sincronize também o texto e as âncoras da edição inglesa em `index.en.html` e `assets/indice.en.js`. O conteúdo do Guia em inglês está em `guia.en.js` e as mensagens dinâmicas da interface em `assets/ui.en.js`.

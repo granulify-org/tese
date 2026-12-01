@@ -6,6 +6,7 @@
   <meta name="description" content="Webbook da tese Granulify, com texto integral e guia de leitura para siglas, conceitos e fórmulas.">
   <title>Granulify · Webbook</title>
   <link rel="stylesheet" href="webbook.css">
+  <link rel="alternate" hreflang="en" href="index.en.html">
   <script src="assets/indice.js" defer></script>
   <script src="guia.js" defer></script>
   <script src="webbook.js" defer></script>
@@ -16,6 +17,7 @@
     <div class="masthead-start">
       <a class="wordmark" href="#inicio" aria-label="Granulify, ficha da tese">Granulify</a>
       <button type="button" class="toolbar-button" id="open-contents" aria-expanded="true" aria-controls="contents" aria-label="Sumário"><span class="contents-icon" aria-hidden="true"></span><span class="contents-label">Sumário</span></button>
+      <a class="toolbar-button language-link" id="switch-language" href="index.en.html" hreflang="en" lang="en" title="English" aria-label="Read in English">EN</a>
     </div>
     <div class="masthead-actions">
       <button type="button" class="toolbar-button search-button" id="open-search" aria-label="Buscar na tese"><span class="search-icon" aria-hidden="true"></span><span class="search-label">Buscar<span class="search-extra"> na tese</span></span><kbd>/</kbd></button>
@@ -31205,7 +31207,10 @@ participantes.
       <a class="review-back" href="#leitura">Voltar à leitura</a>
       <header class="review-header">
         <h1>Anotações</h1>
-        <button type="button" id="copy-review" disabled>Copiar tudo</button>
+        <div class="review-actions">
+          <button type="button" id="copy-review" disabled>Copiar tudo</button>
+          <button type="button" id="download-review" disabled>Baixar JSON</button>
+        </div>
       </header>
       <p id="review-count" class="review-count" hidden></p>
       <p id="review-feedback" class="review-feedback" role="status"></p>
