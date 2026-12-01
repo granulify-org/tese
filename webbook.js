@@ -142,7 +142,7 @@ const bookChapters = $('#book-chapters');
 const chapters = $$('#book-chapters > .chapter');
 const chaptersById = new Map(chapters.map((article) => [article.id, article]));
 const lineNumbers = $('#line-numbers');
-const lineComments = $('#line-comments');
+const lineAnnotations = $('#line-comments');
 const lineToggle = $('#toggle-lines');
 const readingMarker = $('#reading-marker');
 const readingMarkStatus = $('#reading-mark-status');
@@ -173,8 +173,8 @@ const quoteCommentToggle = $('#open-quote-comment');
 const quoteCommentForm = $('#quote-comment-form');
 const quoteComment = $('#quote-comment');
 const quoteCommentRemove = $('#remove-quote-comment');
-const quoteCommentPicker = $('#quote-comment-picker');
-const quoteComments = $('#quote-comments');
+const quoteAnnotationPicker = $('#quote-comment-picker');
+const quoteAnnotations = $('#quote-comments');
 const links = $$('#navigation .chapter-link');
 const panels = { contents: $('#contents'), guide: $('#guide') };
 const drawerButtons = { contents: $('#open-contents'), guide: $('#open-guide') };
@@ -213,7 +213,7 @@ const sessionAnnotationKeys = new Set();
 let annotationRanges = new Map();
 let reviewText = '';
 let reviewAnnotations = [];
-let commentButtons = new Map();
+let annotationButtons = new Map();
 let activeQuote;
 let entryAnchor;
 let quoteTimer = 0;
@@ -1184,7 +1184,7 @@ function queueLineNumbers() {
     const layout = chapterLineLayout();
     if (linesVisible && chapter) renderLineNumbers(layout);
     else paintReadingMark(readingPoint(layout));
-    renderLineComments(layout);
+    renderLineAnnotations(layout);
   });
 }
 
@@ -1270,25 +1270,25 @@ function updateAnnotations() {
     CSS.highlights.set('quote-highlight', new Highlight(...highlights));
     CSS.highlights.set('quote-comment', new Highlight(...comments));
   }
-  bookChapters.classList.toggle('with-comments', comments.length > 0);
+  bookChapters.classList.toggle('with-annotations', annotationRanges.size > 0);
   queueLineNumbers();
 }
 
-function renderLineComments(layout) {
-  const comments = [...annotationRanges].filter(([item]) => item.comment)
+function renderLineAnnotations(layout) {
+  const saved = [...annotationRanges]
     .sort(([a, first], [b, second]) => first.start - second.start || a.text.length - b.text.length);
-  const focused = [...commentButtons].find(([, button]) => button === document.activeElement)?.[0];
-  commentButtons = new Map();
-  lineComments.hidden = !comments.length;
-  if (!comments.length) {
-    lineComments.replaceChildren();
+  const focused = [...annotationButtons].find(([, button]) => button === document.activeElement)?.[0];
+  annotationButtons = new Map();
+  lineAnnotations.hidden = !saved.length;
+  if (!saved.length) {
+    lineAnnotations.replaceChildren();
     return;
   }
   const top = bookChapters.getBoundingClientRect().top;
   const lines = linesVisible ? numberedLines : measureChapterLines(undefined, layout)
     .map((line) => ({ ...line, center: line.center - top }));
   const groups = new Map();
-  for (const [item, { range }] of comments) {
+  for (const [item, { range }] of saved) {
     const [rect] = textRects(range);
     if (!rect) continue;
     const placement = linePlacement(rect, layout);
@@ -1308,21 +1308,30 @@ function renderLineComments(layout) {
   }
   const gutter = document.createDocumentFragment();
   for (const { index, columnOffset, center, items } of groups.values()) {
-    const button = element('button', 'line-comment');
+    const firstComment = items.find((item) => item.comment);
+    const button = element('button', firstComment ? 'line-comment' : 'line-highlight');
     button.type = 'button';
     button.style.top = `${center}px`;
     button.style.setProperty('--line-column-offset', `${columnOffset}px`);
-    const label = items.length === 1 ? translate('Abrir comentário') : translate('Abrir {count} comentários', { count: items.length });
+    const label = annotationButtonLabel(items, firstComment);
     button.title = index >= 0 && linesVisible ? translate('{label} da linha {line}', { label, line: index + 1 }) : label;
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'quote-popup');
-    button.addEventListener('click', () => openSavedComment(items[0], items));
-    for (const item of items) commentButtons.set(item, button);
+    button.addEventListener('click', () => openSavedAnnotation(firstComment || items[0], items));
+    for (const item of items) annotationButtons.set(item, button);
     gutter.append(button);
   }
-  lineComments.replaceChildren(gutter);
-  commentButtons.get(focused)?.focus({ preventScroll: true });
+  lineAnnotations.replaceChildren(gutter);
+  annotationButtons.get(focused)?.focus({ preventScroll: true });
+}
+
+function annotationButtonLabel(items, firstComment) {
+  const count = items.length;
+  if (!firstComment) return count === 1 ? translate('Abrir destaque') : translate('Abrir {count} destaques', { count });
+  if (count === 1) return translate('Abrir comentário');
+  if (items.every((item) => item.comment)) return translate('Abrir {count} comentários', { count });
+  return translate('Abrir {count} anotações', { count });
 }
 
 function sectionAt(article, range, start) {
@@ -1368,10 +1377,10 @@ function quoteReference(range) {
 
 function closeQuote({ restore = false } = {}) {
   clearTimeout(quoteTimer);
-  const button = restore ? commentButtons.get(activeQuote?.returnTo) : undefined;
+  const opener = activeQuote?.returnTo;
   activeQuote = undefined;
   quotePopup.hidden = true;
-  button?.focus({ preventScroll: true });
+  if (restore && opener) (annotationButtons.get(opener) || reader).focus({ preventScroll: true });
 }
 
 function positionQuote() {
@@ -1417,34 +1426,41 @@ function updateQuote() {
 
 function showQuote(quote) {
   activeQuote = quote;
-  quoteTitle.textContent = quote.group ? translate('Comentário no trecho') : translate('Trecho selecionado');
   quoteContext.textContent = quoteReference(quote.range);
   quotePreview.textContent = quote.text;
   quoteFeedback.textContent = '';
   quoteFallback.hidden = true;
+  updateQuoteActions();
+  quoteComment.value = quote.annotation?.comment || '';
+  showCommentEditor(Boolean(quote.group && quote.annotation?.comment));
+  quotePopup.scrollTop = 0;
+}
+
+function updateQuotePicker(quote) {
   const group = quote.group || [];
-  quoteCommentPicker.hidden = group.length < 2;
-  quoteComments.replaceChildren(...group.map((item, index) => {
-    const option = element('option', '', `${translate('Comentário')} ${index + 1} · ${tidy(item.text).slice(0, 55)}`);
+  quoteAnnotationPicker.hidden = group.length < 2;
+  quoteAnnotations.replaceChildren(...group.map((item, index) => {
+    const option = element('option', '', `${annotationType(item)} · ${tidy(item.text).slice(0, 55)}`);
     option.value = index;
     option.selected = item === quote.annotation;
     return option;
   }));
-  updateQuoteActions();
-  quoteComment.value = quote.annotation?.comment || '';
-  showCommentEditor(Boolean(quote.group));
-  quotePopup.scrollTop = 0;
 }
 
-function openSavedComment(item, group, focus = true) {
+function openSavedAnnotation(item, group, focus = true) {
   const anchor = annotationRanges.get(item);
   if (!anchor) return;
   showQuote({ ...anchor, text: item.text, annotation: item, group, returnTo: item });
-  if (focus && !quotePopup.hidden) quoteComment.focus();
+  if (!focus || quotePopup.hidden) return;
+  if (item.comment) quoteComment.focus();
+  else quoteCopy.focus({ preventScroll: true });
 }
 
 function updateQuoteActions() {
-  const annotation = activeQuote.annotation;
+  const { annotation, group } = activeQuote;
+  const savedTitle = annotation?.comment ? 'Comentário no trecho' : 'Trecho destacado';
+  quoteTitle.textContent = translate(group ? savedTitle : 'Trecho selecionado');
+  updateQuotePicker(activeQuote);
   quoteHighlight.setAttribute('aria-pressed', String(Boolean(annotation?.highlighted)));
   quoteHighlight.textContent = annotation?.highlighted ? translate('Remover destaque') : translate('Destacar');
   quoteCommentToggle.textContent = annotation?.comment ? translate('Editar comentário') : translate('Comentar');
@@ -1470,6 +1486,10 @@ function saveAnnotation(changes, message) {
   } else {
     annotations.splice(annotations.indexOf(item), 1);
     quote.annotation = undefined;
+    if (quote.group) {
+      quote.returnTo = quote.group.find((other) => other !== item) || item;
+      quote.group = undefined;
+    }
   }
   const key = annotationKey(item);
   try {
@@ -1527,6 +1547,11 @@ async function copyQuote() {
   positionQuote();
 }
 
+function annotationType(item) {
+  if (!item.comment) return translate('Destaque');
+  return translate(item.highlighted ? 'Comentário e destaque' : 'Comentário');
+}
+
 function renderReview() {
   const byChapter = new Map(chapters.map((article) => [article.id, []]));
   let comments = 0;
@@ -1558,7 +1583,7 @@ function renderReview() {
       const sectionName = anchor ? quoteSection(article, anchor.range) : savedSection;
       const context = anchor ? sectionName
         : [sectionName, translate('Trecho não localizado nesta versão')].filter(Boolean).join(' · ');
-      const type = item.comment ? (item.highlighted ? translate('Comentário e destaque') : translate('Comentário')) : translate('Destaque');
+      const type = annotationType(item);
       const excerpt = item.text.trim();
       const row = element('li', 'review-item');
       row.toggleAttribute('data-highlighted', item.highlighted);
@@ -2010,20 +2035,15 @@ quoteCommentForm.addEventListener('submit', (event) => {
 });
 quoteCommentRemove.addEventListener('click', () => {
   if (!activeQuote?.annotation?.comment) return;
-  const remaining = activeQuote.group?.filter((item) => item !== activeQuote.annotation);
-  if (remaining?.length) activeQuote.returnTo = remaining[0];
-  activeQuote.group = undefined;
-  quoteTitle.textContent = translate('Trecho selecionado');
-  quoteCommentPicker.hidden = true;
   quoteComment.value = '';
   quoteCommentToggle.focus({ preventScroll: true });
   showCommentEditor(false);
   saveAnnotation({ comment: '' }, translate('Comentário excluído.'));
 });
-quoteComments.addEventListener('change', () => {
+quoteAnnotations.addEventListener('change', () => {
   const group = activeQuote?.group;
-  const item = group?.[Number(quoteComments.value)];
-  if (item) openSavedComment(item, group, false);
+  const item = group?.[Number(quoteAnnotations.value)];
+  if (item) openSavedAnnotation(item, group, false);
 });
 
 document.addEventListener('keydown', (event) => {
