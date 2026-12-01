@@ -152,10 +152,13 @@ const storagePrefix = language === 'en' ? 'granulify-webbook:en:' : 'granulify-w
 const readingMarkKey = storagePrefix + 'reading-mark';
 const annotationKeyPrefix = storagePrefix + 'annotation:';
 const annotationHashPrefix = 'trecho:';
+const annotationExportVersion = 1;
 const reviewPage = $('#anotacoes');
 const reviewLink = $('#open-review');
 const reviewCopy = $('#copy-review');
 const reviewDownload = $('#download-review');
+const reviewImport = $('#import-review');
+const reviewFile = $('#import-review-file');
 const reviewCount = $('#review-count');
 const reviewList = $('#review-list');
 const reviewEmpty = $('#review-empty');
@@ -1188,6 +1191,12 @@ function queueLineNumbers() {
   });
 }
 
+function isAnnotation(item) {
+  return item && typeof item.chapter === 'string' && Number.isSafeInteger(item.start) && item.start >= 0 &&
+    typeof item.text === 'string' && Boolean(item.text.trim()) && typeof item.highlighted === 'boolean' &&
+    typeof item.comment === 'string' && (item.highlighted || Boolean(item.comment));
+}
+
 function loadAnnotations() {
   try {
     const saved = [];
@@ -1195,11 +1204,7 @@ function loadAnnotations() {
       if (!key.startsWith(annotationKeyPrefix)) continue;
       let item;
       try { item = JSON.parse(localStorage.getItem(key)); } catch { continue; }
-      if (item && typeof item.chapter === 'string' && Number.isSafeInteger(item.start) && item.start >= 0 &&
-          typeof item.text === 'string' && item.text.trim() &&
-          typeof item.highlighted === 'boolean' && typeof item.comment === 'string' && (item.highlighted || item.comment)) {
-        saved.push(item);
-      }
+      if (isAnnotation(item)) saved.push(item);
     }
     return saved;
   } catch { /* O armazenamento pode estar bloqueado em arquivos locais. */ }
@@ -1633,7 +1638,7 @@ async function copyReview() {
 
 function downloadReview() {
   if (reviewPage.hidden || !reviewAnnotations.length) return;
-  const payload = { version: 1, language, annotations: reviewAnnotations };
+  const payload = { version: annotationExportVersion, language, annotations: reviewAnnotations };
   const file = new Blob([JSON.stringify(payload, null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = element('a');
@@ -1644,6 +1649,58 @@ function downloadReview() {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   reviewFeedback.textContent = translate('Download iniciado.');
+}
+
+function saveImportedAnnotations(items) {
+  syncStoredAnnotations();
+  const existing = new Set(annotations.map(annotationKey));
+  let imported = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const { chapter, start, text, highlighted, comment, section } of items) {
+    const item = { chapter, start, text, highlighted, comment, section: typeof section === 'string' ? section : null };
+    const key = annotationKey(item);
+    try {
+      if (existing.has(key) || localStorage.getItem(key) !== null) {
+        skipped += 1;
+        continue;
+      }
+      localStorage.setItem(key, JSON.stringify(item));
+    } catch {
+      failed += 1;
+      continue;
+    }
+    annotations.push(item);
+    existing.add(key);
+    imported += 1;
+  }
+  return { imported, skipped, failed };
+}
+
+async function importReview(file) {
+  let payload;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {
+    return translate('Não foi possível ler o arquivo JSON.');
+  }
+  if (payload?.version !== annotationExportVersion || !['pt-BR', 'en'].includes(payload.language) ||
+      !Array.isArray(payload.annotations) || !payload.annotations.every(isAnnotation)) {
+    return translate('Selecione um JSON de anotações exportado pelo webbook.');
+  }
+  if (payload.language !== language) {
+    return translate('Este arquivo é da edição em outro idioma. Abra essa edição para importá-lo.');
+  }
+  if (!payload.annotations.length) return translate('O arquivo não contém anotações.');
+
+  const { imported, skipped, failed } = saveImportedAnnotations(payload.annotations);
+  if (!reviewPage.hidden) renderReview();
+  else if (chapter) updateAnnotations();
+
+  const summary = [translate(imported === 1 ? '1 anotação importada.' : '{count} anotações importadas.', { count: imported })];
+  if (skipped) summary.push(translate(skipped === 1 ? '1 anotação já existente.' : '{count} anotações já existentes.', { count: skipped }));
+  if (failed) summary.push(translate('Não foi possível salvar {count} no navegador.', { count: failed }));
+  return summary.join(' ');
 }
 
 function updateProgress() {
@@ -1953,6 +2010,19 @@ resumeReading.addEventListener('click', () => {
 });
 reviewCopy.addEventListener('click', copyReview);
 reviewDownload.addEventListener('click', downloadReview);
+reviewImport.addEventListener('click', () => reviewFile.click());
+reviewFile.addEventListener('change', async () => {
+  const file = reviewFile.files[0];
+  reviewFile.value = '';
+  if (!file || reviewImport.disabled || reviewPage.hidden) return;
+  reviewImport.disabled = true;
+  try {
+    reviewFeedback.textContent = await importReview(file);
+  } finally {
+    reviewImport.disabled = false;
+    if (!reviewPage.hidden && document.activeElement === document.body) reviewImport.focus({ preventScroll: true });
+  }
+});
 drawerButtons.guide.addEventListener('click', () => setDrawer(openDrawer === 'guide' ? undefined : 'guide'));
 $$('[data-close]').forEach((button) => button.addEventListener('click', () => setDrawer(undefined)));
 $('#drawer-backdrop').addEventListener('click', () => setDrawer(undefined));
