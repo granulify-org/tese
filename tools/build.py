@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-THESIS = ROOT.parent / "texto"
+THESIS = ROOT / "texto"
 TOOLS = ROOT / "tools"
 ASSETS = ROOT / "assets"
 CHAPTER_HEADING = re.compile(
@@ -146,14 +146,19 @@ def metadata(converted, content):
 
 def cover_metadata():
     source = (THESIS / "config/metadata.tex").read_text()
-    article = (ROOT.parent / "source/texto-base/main.tex").read_text()
-    orcids = dict(re.findall(
-        r'\\affil\{\\textbf\{([^{}]+)\}~\\href\{(https://orcid\.org/[^{}]+)\}', article
-    ))
-    linkedin = {
-        "Yan Justino": "https://www.linkedin.com/in/yanjustino/",
-        "Rafael Batista Duarte": "https://br.linkedin.com/in/rafaelbatistaduarte/en",
-        "Carlos Eduardo da Silva": "https://www.linkedin.com/in/kaduardo",
+    profiles = {
+        "Yan de Lima Justino": {
+            "LinkedIn": "https://www.linkedin.com/in/yanjustino/",
+            "ORCID": "https://orcid.org/0000-0001-7248-716X",
+        },
+        "Rafael Batista Duarte": {
+            "LinkedIn": "https://br.linkedin.com/in/rafaelbatistaduarte/en",
+            "ORCID": "https://orcid.org/0000-0003-3697-263X",
+        },
+        "Carlos Eduardo da Silva": {
+            "LinkedIn": "https://www.linkedin.com/in/kaduardo",
+            "ORCID": "https://orcid.org/0000-0001-9608-439X",
+        },
     }
     fields = {}
     for token, command in {
@@ -171,8 +176,7 @@ def cover_metadata():
         if token == "TITLE":
             continue
         name = value
-        article_name = "Yan Justino" if name == "Yan de Lima Justino" else name
-        if article_name not in orcids or article_name not in linkedin:
+        if name not in profiles:
             raise ValueError(f"Perfis da capa ausentes para {name}")
         photo = ASSETS / f"autor-foto-{name.split()[0].lower()}.png"
         fields[f"<!-- THESIS {token} PHOTO -->"] = (
@@ -183,7 +187,7 @@ def cover_metadata():
         fields[f"<!-- THESIS {token} LINKS -->"] = " ".join(
             f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
             f'aria-label="{service} de {html.escape(name, quote=True)}">{service}</a>'
-            for service, url in (("LinkedIn", linkedin[article_name]), ("ORCID", orcids[article_name]))
+            for service, url in profiles[name].items()
         )
     return fields
 
