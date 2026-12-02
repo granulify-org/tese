@@ -876,9 +876,9 @@ function openEquationPreview({ key, block }, opener) {
   showPreview(opener);
 }
 
-// A simulação do Apêndice C (simulacao/) abre na etapa que corresponde a cada seção.
-const simulationPage = language === 'en' ? 'simulacao/en/appendix-c.html' : 'simulacao/apendice-c.html';
-const simulationSteps = { 'C.1': 'dados', 'C.2': 'variacoes', 'C.3': 'indicadores', 'C.4': 'historico', 'C.5': 'regime', 'C.6': 'leitura' };
+// A animação do GSM (simulacao/evolucao) abre no Apêndice C no primeiro ciclo de T0, a equipe do exemplo.
+const simulationPage = language === 'en' ? 'simulacao/en/evolution/index.html' : 'simulacao/evolucao/index.html';
+const simulationStart = 'cenario=t0';
 const simulationEntryStyles = `
   :host { display: block; margin: .55rem 0 1rem; color: var(--ink); font: .86rem/1.45 var(--ui); }
   .callout { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; padding: .7rem .85rem;
@@ -886,59 +886,51 @@ const simulationEntryStyles = `
   .callout p { flex: 1 1 18rem; margin: 0; color: var(--muted); }
   .callout strong { color: var(--ink); }
   button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.4rem; padding: .35rem .8rem;
-    border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 650 .82rem/1.3 var(--ui); cursor: pointer; }
+    border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font: 650 .82rem/1.3 var(--ui); cursor: pointer; }
   button::before { content: ''; width: .55rem; height: .62rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  button:hover { background: var(--wash); }
+  button:hover { background: var(--muted); }
   button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-  .primary:hover { background: var(--muted); }
 `;
 
-function openSimulationPreview(step, target, opener) {
+function openSimulationPreview(target, opener) {
   closeEntryPopup({ restore: false });
-  preparePreview(translate('Simulação do Apêndice C'), translate(
-    'Material complementar à tese. A simulação percorre o exemplo do Apêndice C com os dados de maio e junho de 2024 da aplicação inicial (T0).'),
+  preparePreview(translate('O GSM ao longo do tempo'), translate(
+    'Material complementar à tese. A animação aplica o GSM mês a mês em T0, T1 e T2 e em quatro trajetórias fictícias. Ela começa no início da série de T0, a aplicação inicial.'),
   target, 'simulation');
   const frame = element('iframe', 'simulation-frame');
-  frame.title = translate('Simulação interativa do Apêndice C');
-  frame.src = `${simulationPage}?embed#${step}`;
+  frame.title = translate('Animação do GSM ao longo do tempo');
+  // O tema vai junto para a animação seguir a aparência escolhida no webbook.
+  frame.src = `${simulationPage}?embed&tema=${document.documentElement.dataset.theme || 'light'}&${simulationStart}`;
   figurePreviewStage.replaceChildren(frame);
   showPreview(opener);
 }
 
-// Os controles ficam num shadow root para não entrar no texto do capítulo, que ancora as anotações.
-function simulationEntry(step, target, { label, description, ariaLabel, primary }) {
+// O controle fica num shadow root para não entrar no texto do capítulo, que ancora as anotações.
+function simulationEntry(target, description) {
   const host = element('div', 'simulation-entry');
   const shadow = host.attachShadow({ mode: 'open' });
-  const wrapper = element('div', description ? 'callout' : '');
-  const button = element('button', primary ? 'primary' : '', label);
+  const callout = element('div', 'callout');
+  const text = element('p');
+  text.append(element('strong', '', translate('Animação interativa.')), ' ', description);
+  const button = element('button', '', translate('Abrir a animação'));
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
-  if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
-  button.addEventListener('click', () => openSimulationPreview(step, target, button));
-  if (description) {
-    const text = element('p');
-    text.append(element('strong', '', translate('Simulação interativa.')), ' ', description);
-    wrapper.append(text);
-  }
-  wrapper.append(button);
-  shadow.append(element('style', '', simulationEntryStyles), wrapper);
+  button.addEventListener('click', () => openSimulationPreview(target, button));
+  callout.append(text, button);
+  shadow.append(element('style', '', simulationEntryStyles), callout);
   return host;
 }
 
+// A animação aparece abaixo da Seção 5.4, que descreve o processamento temporal, e no início do Apêndice C.
 function addSimulationEntries(article) {
-  const heading = $('h2', article);
-  heading?.after(simulationEntry(simulationSteps['C.1'], article.id, {
-    label: translate('Abrir a simulação'), primary: true,
-    description: translate('Percorra este exemplo em sete etapas, com os dados de maio e junho de 2024 da aplicação inicial (T0).')
-  }));
-  for (const section of $$('h3.sectionHead', article)) {
-    const number = tidy($('.titlemark', section)?.textContent || '');
-    if (!simulationSteps[number]) continue;
-    section.after(simulationEntry(simulationSteps[number], $('a[id]', section)?.id || article.id, {
-      label: translate('Simular esta etapa'),
-      ariaLabel: translate('Simular a seção {section}', { section: number })
-    }));
+  if (article.id === 'capitulo-5') {
+    const section = $$('h3.sectionHead', article).find((heading) => tidy($('.titlemark', heading)?.textContent || '') === '5.4');
+    section?.after(simulationEntry($('a[id]', section)?.id || article.id, translate(
+      'Veja este processamento aplicado mês a mês. A animação começa na série de T0, a aplicação inicial, e também traz T1, T2 e quatro trajetórias fictícias.')));
+  }
+  if (article.id === 'apendice-c') {
+    $('h2', article)?.after(simulationEntry(article.id, translate(
+      'Veja este cálculo aplicado mês a mês. A animação percorre a série de T0 desde setembro de 2023, passando por junho de 2024, o mês deste exemplo, e também traz T1, T2 e quatro trajetórias fictícias.')));
   }
 }
 
@@ -1022,7 +1014,7 @@ function enhanceChapter(article) {
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', 'figure-preview');
   }
-  if (article.id === 'apendice-c') addSimulationEntries(article);
+  addSimulationEntries(article);
 }
 
 function setChapter(active) {

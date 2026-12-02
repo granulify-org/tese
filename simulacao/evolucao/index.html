@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Animação de cenários fictícios e de dados reais da tese: como serviços, equipe, indicadores e sinais de saturação do GSM evoluem ciclo a ciclo.">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    // Mesmo tema do webbook: o ?tema= da janela ou a preferência salva pelo webbook. Com ?embed, a página abre na janela da tese.
+    (() => {
+      const root = document.documentElement;
+      const params = new URLSearchParams(location.search);
+      const apply = (theme) => { root.dataset.theme = ['light', 'paper', 'dark'].includes(theme) ? theme : 'light'; };
+      let saved = null;
+      try { saved = localStorage.getItem('granulify-webbook:theme'); } catch { /* Sem armazenamento, vale o tema claro. */ }
+      apply(params.get('tema') || saved);
+      addEventListener('storage', (event) => { if (event.key === 'granulify-webbook:theme') apply(event.newValue); });
+      if (params.has('embed')) root.classList.add('embed');
+    })();
+  </script>
+  <title>A saturação ao longo do tempo · Granulify</title>
+  <link rel="alternate" hreflang="en" href="../en/evolution/index.html">
+  <link rel="stylesheet" href="../../tema.css">
+  <link rel="stylesheet" href="./evolucao.css">
+  <script defer src="../idioma.js"></script>
+  <script defer src="../rotulos.js"></script>
+  <script defer src="./cenarios.js"></script>
+  <script defer src="./leituras.js"></script>
+  <script defer src="./reais.js"></script>
+  <script defer src="./evolucao.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#palco">Pular para a animação</a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="../../index.html" aria-label="Granulify, webbook da tese">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        granulify<span>.</span>
+      </a>
+      <nav aria-label="Navegação principal">
+        <a href="https://granulify-org.github.io/techinical-report/calculo/index.html">Cálculo passo a passo</a>
+        <a class="technical-link" href="https://granulify-org.github.io/techinical-report/index.html">Visão executiva <span aria-hidden="true">↗</span></a>
+        <a class="language-link" data-language href="../en/evolution/index.html" lang="en" hreflang="en" aria-label="English">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="frame evo-intro" aria-labelledby="evo-title">
+      <div>
+        <p class="kicker"><span></span> Cenários fictícios e dados reais da tese</p>
+        <h1 id="evo-title">Quando dividir deixa de <em>compensar?</em></h1>
+      </div>
+      <p>Uma loja online muda seus serviços ciclo após ciclo. Escolha uma trajetória e acompanhe a arquitetura, a equipe e os quatro indicadores. A cada ciclo, o GSM compara o que mudou com o histórico do próprio sistema e dá um nome ao resultado. T0, T1 e T2 repetem a animação com os meses reais das equipes acompanhadas na tese.</p>
+    </section>
+
+    <section id="palco" class="frame stage" aria-label="Animação do cenário">
+      <fieldset class="scenario-picker evo-picker requires-js">
+        <legend>Escolha a trajetória</legend>
+        <div id="scenario-options"></div>
+      </fieldset>
+      <p class="sr-only" id="scenario-status" role="status"></p>
+      <div class="stage-controls">
+        <button type="button" class="play" id="play" aria-pressed="false">
+          <span class="play-icon" aria-hidden="true"></span><span id="play-label">Reproduzir</span>
+        </button>
+        <div class="step-buttons">
+          <button type="button" id="prev" aria-label="Ciclo anterior">←</button>
+          <button type="button" id="next" aria-label="Próximo ciclo">→</button>
+        </div>
+        <p class="stage-progress" id="progress">Ciclo 0 de 9</p>
+      </div>
+
+      <ol class="timeline" id="timeline" aria-label="Ciclos do cenário"></ol>
+
+      <div class="story" aria-live="polite">
+        <p class="workspace-label" id="story-label">Ciclo 0 · Ponto de partida</p>
+        <h2 id="story-title">Quatro serviços e uma equipe de 12 pessoas.</h2>
+        <p id="story-text"></p>
+      </div>
+
+      <div class="panels">
+        <section class="panel panel-system" aria-labelledby="system-title">
+          <header class="panel-head">
+            <h3 id="system-title">Arquitetura</h3>
+            <p class="panel-figure"><strong id="service-count">4</strong> serviços</p>
+          </header>
+          <ul class="services" id="services" role="list"></ul>
+
+          <header class="panel-head team-head">
+            <h3>Equipe</h3>
+            <p class="panel-figure"><strong id="team-count">12</strong> pessoas</p>
+          </header>
+          <ul class="people" id="people" role="list" aria-label="Integrantes da equipe"></ul>
+          <div class="ratio">
+            <p><span>Pessoas por serviço</span><strong id="ratio-value">3,0</strong></p>
+            <div class="ratio-track" aria-hidden="true"><i id="ratio-bar"></i></div>
+          </div>
+        </section>
+
+        <section class="panel panel-indicators" aria-labelledby="indicators-title">
+          <header class="panel-head">
+            <h3 id="indicators-title">Indicadores a cada ciclo</h3>
+            <p class="legend"><span class="up">Melhorou</span><span class="down">Piorou</span></p>
+          </header>
+          <ul class="indicators" id="indicators" role="list"></ul>
+          <p class="panel-note">Cada barra é a variação do indicador em relação ao ciclo anterior, já orientada: para cima é sempre favorável.</p>
+        </section>
+
+        <section class="panel panel-signal" aria-labelledby="signal-title">
+          <header class="panel-head">
+            <h3 id="signal-title">Sinal de saturação</h3>
+            <p class="panel-figure">SS <strong id="ss-value">—</strong></p>
+          </header>
+
+          <div class="ruler" id="ruler">
+            <div class="ruler-track">
+              <span class="zone zone-low" id="zone-low"></span>
+              <span class="zone zone-high" id="zone-high"></span>
+              <span class="ruler-mid" aria-hidden="true"></span>
+              <span class="ghosts" id="ghosts" aria-hidden="true"></span>
+              <span class="marker" id="marker" aria-hidden="true"></span>
+            </div>
+            <div class="ruler-scale" aria-hidden="true"><span>0 · desfavorável</span><span>0,5</span><span>favorável · 1</span></div>
+            <p class="ruler-note" id="ruler-note"></p>
+          </div>
+
+          <div class="intensity">
+            <p><span>Intensidade da mudança (TV)</span><strong id="tv-value">—</strong></p>
+            <div class="intensity-track" aria-hidden="true"><i id="tv-bar"></i><b id="tau-mark"></b></div>
+            <p class="intensity-note" id="tv-note"></p>
+          </div>
+
+          <ol class="rules" id="rules" aria-label="Ordem das regras do GSM">
+            <li data-rule="hist">Histórico</li>
+            <li data-rule="tv">Intensidade</li>
+            <li data-rule="count">Contagem</li>
+            <li data-rule="band">Faixa</li>
+          </ol>
+
+          <div class="verdict" id="verdict" data-tone="neutro">
+            <p class="workspace-label"><span></span> Leitura do GSM</p>
+            <p class="verdict-title" id="verdict-title">Aguardando o primeiro ciclo</p>
+            <p class="verdict-text" id="verdict-text">Aperte Reproduzir ou avance um ciclo.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="frame evo-notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Como ler a animação</h2>
+      <dl>
+        <div><dt>Régua do próprio sistema</dt><dd>As faixas baixa e alta vêm dos ciclos anteriores. Por isso elas se movem. Com menos de três ciclos anteriores, o GSM ainda não classifica.</dd></div>
+        <div><dt>Piso de evidência</dt><dd>Se a intensidade fica abaixo do piso histórico, a mudança é pequena demais para receber um rótulo.</dd></div>
+        <div><dt>Saturação</dt><dd>Mudar a contagem de serviços sem saldo claro, nem bom nem ruim, deixa o escore entre as faixas. É o aviso de que novas divisões ou uniões podem não pagar o custo.</dd></div>
+      </dl>
+      <p>As quatro trajetórias fictícias já trazem os números resumidos por indicador e usam as mesmas escalas, para facilitar a comparação. T0, T1 e T2 usam as séries mensais da tese: cada mês é um ciclo, os indicadores saem das métricas registradas e cada trajetória real tem a própria escala. Os rótulos coincidem com as Tabelas 29 e 32 da tese. Em T1 e T2, como na reaplicação, a contagem constante pode receber estável/ganho ou estável/perda. NB, TV, SS, piso, faixas e rótulos seguem as operações da tese: janela de até 12 ciclos, mínimo de 3, piso no quantil de 25% e faixas nos quantis de 25% e 75%.</p>
+      <div class="hero-actions">
+        <a class="action action-secondary" href="https://granulify-org.github.io/techinical-report/calculo/index.html">Ver o cálculo passo a passo <span aria-hidden="true">↗</span></a>
+        <a class="action action-secondary" href="https://granulify-org.github.io/techinical-report/index.html#decisao">Voltar ao caso do checkout <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <p><strong>Granulify</strong> · Material complementar à tese de Yan de Lima Justino, CESAR School</p>
+      <a href="#palco">Voltar à animação <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>

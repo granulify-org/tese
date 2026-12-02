@@ -1,0 +1,70 @@
+/* Tokens de cor e tipografia do webbook, compartilhados com a animação em simulacao/. */
+:root, .theme-option[data-reading-theme="light"] .theme-swatch {
+  color-scheme: light;
+  --ink: #181818;
+  --muted: #565656;
+  --rule: #d6d6d6;
+  --faint: #eee;
+  --paper: #fff;
+  --wash: #f5f5f5;
+  --subtle: #fafafa;
+  --annotation-ink: #695000;
+  --annotation-line: #866700;
+  --annotation-rule: #b59a49;
+  --annotation-fill: #fff4c2;
+  --highlight-fill: #ffeb9c;
+  --highlight-green: #cfefc9;
+  --highlight-blue: #cee8fc;
+  --highlight-pink: #f8d5e6;
+  --highlight-panel: #fff8d9;
+}
+
+:root {
+  --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --book: Charter, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --math: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
+  --bar: 3.8rem;
+  --gutter: clamp(1.05rem, 3.2vw, 3.5rem);
+  --reading-scale: 1;
+}
+
+@media screen {
+  :root[data-theme="paper"], .theme-option[data-reading-theme="paper"] .theme-swatch {
+    color-scheme: light;
+    --ink: #362a20;
+    --muted: #675446;
+    --rule: #ccbda7;
+    --faint: #e5d9c6;
+    --paper: #f5ecdb;
+    --wash: #ece0ca;
+    --subtle: #f0e5d2;
+    --annotation-ink: #694800;
+    --annotation-line: #795620;
+    --annotation-rule: #9c7937;
+    --annotation-fill: #f3dea6;
+    --highlight-fill: #f4d687;
+    --highlight-green: #cddfae;
+    --highlight-blue: #c5dce9;
+    --highlight-pink: #edc6d5;
+    --highlight-panel: #f2e2b8;
+  }
+  :root[data-theme="dark"], .theme-option[data-reading-theme="dark"] .theme-swatch {
+    color-scheme: dark;
+    --ink: #e8e6e2;
+    --muted: #b7b2aa;
+    --rule: #48494c;
+    --faint: #303236;
+    --paper: #18191b;
+    --wash: #252629;
+    --subtle: #202123;
+    --annotation-ink: #f0ce80;
+    --annotation-line: #ddb465;
+    --annotation-rule: #a78045;
+    --annotation-fill: #47391f;
+    --highlight-fill: #5c4925;
+    --highlight-green: #30533b;
+    --highlight-blue: #2f4d66;
+    --highlight-pink: #623a50;
+    --highlight-panel: #382e1e;
+  }
+}

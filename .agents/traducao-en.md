@@ -11,7 +11,7 @@ Sincronize a edição inglesa do webbook com a edição em português depois de 
 | `assets/indice.en.js` | `assets/indice.js` | Só `acronyms`. Copie `equations`, `caseSections` e `guideSections` como estão, porque são âncoras. |
 | `guia.en.js` | `guia.js` | Os valores de texto, com as mesmas chaves. |
 | `assets/ui.en.js` | Textos passados a `translate()` em `webbook.js` e `figure-playback.js` | Um par por texto. A chave é o texto em português. |
-| `simulacao/en/appendix-c.html` e `regimes` em `simulacao/idioma.js` | `simulacao/apendice-c.html` e `simulacao/rotulos.js` | O texto das etapas e os nomes dos regimes da simulação do Apêndice C. |
+| `simulacao/en/evolution/index.html`, os textos em inglês de `simulacao/evolucao/reais.js` e `regimes` em `simulacao/idioma.js` | `simulacao/evolucao/index.html`, os textos em português de `reais.js` e `simulacao/rotulos.js` | O texto da animação do GSM aberta no Apêndice C e os nomes dos regimes. |
 
 ## Passos
 
@@ -32,7 +32,7 @@ Inclua também no inventário:
 
 - **Figuras**: cada PNG em `assets/` (fora de `assets/en/`) que mudou desde a base, e cada `src="assets/X.png"` do português que não tem `assets/en/X.png`.
 - **Dados**: as entradas de `assets/indice.js` e `guia.js` que mudaram desde a base, e os textos de `translate()` que foram adicionados ou removidos em `webbook.js` e `figure-playback.js`.
-- **Simulação**: as mudanças em `simulacao/apendice-c.html` e `simulacao/rotulos.js` desde a base.
+- **Animação**: as mudanças em `simulacao/evolucao/index.html`, `simulacao/evolucao/reais.js` e `simulacao/rotulos.js` desde a base.
 
 Salve o inventário em um arquivo de trabalho fora do repositório.
 
@@ -91,7 +91,7 @@ Rode cada verificação e mostre a saída no relatório:
 5. **Resíduo de português**: no texto visível de `index.en.html`, fora do artigo `referencias`, procure `ção`, `ções`, ` não `, ` são `, ` para `, ` uma ` e ` pelo `. Cada ocorrência é tradução pendente ou nome próprio.
 6. **Separador decimal**: procure `\d,\d` no texto visível e no MathML, fora do artigo `referencias`. Cada ocorrência é um decimal a converter segundo as Regras de tradução, ou é justificada no relatório como milhar em inglês ou separador de lista dentro de fórmula.
 
-7. **Referências da simulação**: em `simulacao/apendice-c.html` e `simulacao/en/appendix-c.html`, cada "Equação (N)", "Tabela N" e "Apêndice C.x" aponta para o mesmo conteúdo na tese atual. Um build pode renumerar tabelas. Uma referência antiga apontava para a "Tabela 26", que passou a ser a do questionário, quando a sequência de classificação já era a Tabela 19.
+7. **Referências da animação**: em `simulacao/evolucao/index.html` e `simulacao/en/evolution/index.html`, as tabelas citadas como as de regimes mensais são as que trazem esses regimes na tese atual (hoje, as Tabelas 29 e 32). Um build pode renumerar tabelas. A cópia vinda do material complementar ainda citava as Tabelas 28 e 31.
 
 As verificações 4 a 7 valem para o arquivo inteiro, não só para os blocos que você editou. Corrija tudo o que elas encontrarem.
 

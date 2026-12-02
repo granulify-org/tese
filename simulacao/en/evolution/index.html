@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An animation of fictional scenarios and real thesis data: how services, team, indicators, and GSM saturation signals evolve cycle by cycle.">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    // Mesmo tema do webbook: o ?tema= da janela ou a preferência salva pelo webbook. Com ?embed, a página abre na janela da tese.
+    (() => {
+      const root = document.documentElement;
+      const params = new URLSearchParams(location.search);
+      const apply = (theme) => { root.dataset.theme = ['light', 'paper', 'dark'].includes(theme) ? theme : 'light'; };
+      let saved = null;
+      try { saved = localStorage.getItem('granulify-webbook:theme'); } catch { /* Sem armazenamento, vale o tema claro. */ }
+      apply(params.get('tema') || saved);
+      addEventListener('storage', (event) => { if (event.key === 'granulify-webbook:theme') apply(event.newValue); });
+      if (params.has('embed')) root.classList.add('embed');
+    })();
+  </script>
+  <title>Saturation over time · Granulify</title>
+  <link rel="alternate" hreflang="pt-BR" href="../../evolucao/index.html">
+  <link rel="stylesheet" href="../../../tema.css">
+  <link rel="stylesheet" href="../../evolucao/evolucao.css">
+  <script defer src="../../idioma.js"></script>
+  <script defer src="../../rotulos.js"></script>
+  <script defer src="../../evolucao/cenarios.js"></script>
+  <script defer src="../../evolucao/leituras.js"></script>
+  <script defer src="../../evolucao/reais.js"></script>
+  <script defer src="../../evolucao/evolucao.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#palco">Skip to the animation</a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="../../../index.en.html" aria-label="Granulify, thesis webbook">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        granulify<span>.</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="https://granulify-org.github.io/techinical-report/en/calculation/index.html">Calculation step by step</a>
+        <a class="technical-link" href="https://granulify-org.github.io/techinical-report/en/index.html">Executive overview <span aria-hidden="true">↗</span></a>
+        <a class="language-link" data-language href="../../evolucao/index.html" lang="pt-BR" hreflang="pt-BR" aria-label="Português">PT</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="frame evo-intro" aria-labelledby="evo-title">
+      <div>
+        <p class="kicker"><span></span> Fictional scenarios and real thesis data</p>
+        <h1 id="evo-title">When does splitting stop <em>paying off?</em></h1>
+      </div>
+      <p>An online store changes its services cycle after cycle. Choose a trajectory and follow the architecture, the team, and the four indicators. In each cycle, the GSM compares what changed against the system's own history and names the result. T0, T1, and T2 replay the animation with the real months of the teams followed in the thesis.</p>
+    </section>
+
+    <section id="palco" class="frame stage" aria-label="Scenario animation">
+      <fieldset class="scenario-picker evo-picker requires-js">
+        <legend>Choose a trajectory</legend>
+        <div id="scenario-options"></div>
+      </fieldset>
+      <p class="sr-only" id="scenario-status" role="status"></p>
+      <div class="stage-controls">
+        <button type="button" class="play" id="play" aria-pressed="false">
+          <span class="play-icon" aria-hidden="true"></span><span id="play-label">Play</span>
+        </button>
+        <div class="step-buttons">
+          <button type="button" id="prev" aria-label="Previous cycle">←</button>
+          <button type="button" id="next" aria-label="Next cycle">→</button>
+        </div>
+        <p class="stage-progress" id="progress">Cycle 0 of 9</p>
+      </div>
+
+      <ol class="timeline" id="timeline" aria-label="Scenario cycles"></ol>
+
+      <div class="story" aria-live="polite">
+        <p class="workspace-label" id="story-label">Cycle 0 · Starting point</p>
+        <h2 id="story-title">Four services and a team of 12 people.</h2>
+        <p id="story-text"></p>
+      </div>
+
+      <div class="panels">
+        <section class="panel panel-system" aria-labelledby="system-title">
+          <header class="panel-head">
+            <h3 id="system-title">Architecture</h3>
+            <p class="panel-figure"><strong id="service-count">4</strong> services</p>
+          </header>
+          <ul class="services" id="services" role="list"></ul>
+
+          <header class="panel-head team-head">
+            <h3>Team</h3>
+            <p class="panel-figure"><strong id="team-count">12</strong> people</p>
+          </header>
+          <ul class="people" id="people" role="list" aria-label="Team members"></ul>
+          <div class="ratio">
+            <p><span>People per service</span><strong id="ratio-value">3.0</strong></p>
+            <div class="ratio-track" aria-hidden="true"><i id="ratio-bar"></i></div>
+          </div>
+        </section>
+
+        <section class="panel panel-indicators" aria-labelledby="indicators-title">
+          <header class="panel-head">
+            <h3 id="indicators-title">Indicators each cycle</h3>
+            <p class="legend"><span class="up">Improved</span><span class="down">Worsened</span></p>
+          </header>
+          <ul class="indicators" id="indicators" role="list"></ul>
+          <p class="panel-note">Each bar is the indicator's change from the previous cycle, already oriented: up always means favorable.</p>
+        </section>
+
+        <section class="panel panel-signal" aria-labelledby="signal-title">
+          <header class="panel-head">
+            <h3 id="signal-title">Saturation signal</h3>
+            <p class="panel-figure">SS <strong id="ss-value">—</strong></p>
+          </header>
+
+          <div class="ruler" id="ruler">
+            <div class="ruler-track">
+              <span class="zone zone-low" id="zone-low"></span>
+              <span class="zone zone-high" id="zone-high"></span>
+              <span class="ruler-mid" aria-hidden="true"></span>
+              <span class="ghosts" id="ghosts" aria-hidden="true"></span>
+              <span class="marker" id="marker" aria-hidden="true"></span>
+            </div>
+            <div class="ruler-scale" aria-hidden="true"><span>0 · unfavorable</span><span>0.5</span><span>favorable · 1</span></div>
+            <p class="ruler-note" id="ruler-note"></p>
+          </div>
+
+          <div class="intensity">
+            <p><span>Size of the change (TV)</span><strong id="tv-value">—</strong></p>
+            <div class="intensity-track" aria-hidden="true"><i id="tv-bar"></i><b id="tau-mark"></b></div>
+            <p class="intensity-note" id="tv-note"></p>
+          </div>
+
+          <ol class="rules" id="rules" aria-label="Order of the GSM rules">
+            <li data-rule="hist">History</li>
+            <li data-rule="tv">Intensity</li>
+            <li data-rule="count">Count</li>
+            <li data-rule="band">Band</li>
+          </ol>
+
+          <div class="verdict" id="verdict" data-tone="neutro">
+            <p class="workspace-label"><span></span> GSM reading</p>
+            <p class="verdict-title" id="verdict-title">Waiting for the first cycle</p>
+            <p class="verdict-text" id="verdict-text">Press Play or step forward one cycle.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="frame evo-notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">How to read the animation</h2>
+      <dl>
+        <div><dt>The system's own yardstick</dt><dd>The low and high bands come from prior cycles, which is why they move. With fewer than three prior cycles, the GSM does not classify yet.</dd></div>
+        <div><dt>Evidence floor</dt><dd>If the intensity stays below the historical floor, the change is too small to receive a label.</dd></div>
+        <div><dt>Saturation</dt><dd>Changing the service count without a clear balance, good or bad, leaves the score between the bands. It is a warning that further splits or merges may not pay for themselves.</dd></div>
+      </dl>
+      <p>The four fictional trajectories come already summarized by indicator and share the same scales, to make comparison easier. T0, T1, and T2 use the monthly series from the thesis: each month is a cycle, the indicators come from the recorded metrics, and each real trajectory has its own scale. The labels match Tables 29 and 32 of the thesis. In T1 and T2, as in the reapplication, a constant count can be labeled stable/gain or stable/loss. NB, TV, SS, floor, bands, and labels follow the operations in the thesis: a window of up to 12 cycles, a minimum of 3, the floor at the 25% quantile, and the bands at the 25% and 75% quantiles.</p>
+      <div class="hero-actions">
+        <a class="action action-secondary" href="https://granulify-org.github.io/techinical-report/en/calculation/index.html">See the calculation step by step <span aria-hidden="true">↗</span></a>
+        <a class="action action-secondary" href="https://granulify-org.github.io/techinical-report/en/index.html#decisao">Back to the checkout case <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <p><strong>Granulify</strong> · Companion material to Yan de Lima Justino's dissertation, CESAR School</p>
+      <a href="#palco">Back to the animation <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</body>
+</html>
