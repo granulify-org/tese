@@ -22,7 +22,7 @@ window.GUIA_TESE = {
     "T2": {
       "tipo": "Study Team",
       "nome": "Collection and Management of Contributions",
-      "resumo": "One of the teams of Product B accompanied for 11 months in the re-application. In closed loop, architects and staff engineers monitored the signals monthly and guided the border revisions.",
+      "resumo": "One of the teams of Product B accompanied for 11 months in the re-application. In closed loop, architects and staff engineers monitored the signals monthly and guided the boundary revisions.",
       "secao": "sub:met-casos",
       "casosRelacionados": [
         "Product B",
@@ -59,7 +59,7 @@ window.GUIA_TESE = {
         ],
         "OE2": [
           "Build Granulify",
-          "Formalizes the GCS, GSM and the border review process with quantitative and contextual evidence."
+          "Formalizes the GCS, GSM and the boundary review process with quantitative and contextual evidence."
         ],
         "OE3": [
           "Analyze the initial application",
@@ -67,7 +67,7 @@ window.GUIA_TESE = {
         ],
         "OE4": [
           "Evaluate re-application",
-          "It examines how the signs support the revision of borders in T1 and T2. The perceived utility is investigated in T2."
+          "It examines how the signs support the revision of boundaries in T1 and T2. The perceived utility is investigated in T2."
         ]
       }
     },
@@ -208,7 +208,7 @@ window.GUIA_TESE = {
       "itens": {
         "G0": [
           "Monolithic application",
-          "A single deployment unit, broad scope, with unexplained internal borders."
+          "A single deployment unit, broad scope, with unexplained internal boundaries."
         ],
         "G1": [
           "Modular monolith",
@@ -224,7 +224,7 @@ window.GUIA_TESE = {
         ],
         "G4": [
           "Microservices for sub-capacity or sub-domain",
-          "It serves a more specific part of the business and maintains its own implementation and data borders."
+          "It serves a more specific part of the business and maintains its own implementation and data boundaries."
         ],
         "G5": [
           "Microservice focused on a function",
@@ -291,7 +291,7 @@ window.GUIA_TESE = {
       "itens": {
         "HB1": [
           "Diagnostic hypothesis",
-          "It investigates whether border changes without systematic management follow quality, maintenance and operation problems."
+          "It investigates whether boundary changes without systematic management follow quality, maintenance and operation problems."
         ],
         "HB2": [
           "Intervention hypothesis",
@@ -371,8 +371,8 @@ window.GUIA_TESE = {
           "The item asks whether the signs influenced or would influence architectural decisions. The consensual response of T2 was 3 (neutral)."
         ],
         "C2": [
-          "Confidence in indicators for future border decisions",
-          "The item asks if the team would rely on the indicators to support future border decisions. The consensual response of T2 was 5."
+          "Confidence in indicators for future boundary decisions",
+          "The item asks if the team would rely on the indicators to support future boundary decisions. The consensual response of T2 was 5."
         ]
       }
     },
@@ -861,8 +861,8 @@ window.GUIA_TESE = {
   "conceitos": {
     "granularity": {
       "titulo": "Granularity",
-      "resumo": "Degree of decomposition of a system, observed in the responsibilities and borders of their units.",
-      "exemplo": "A service that brings together all payment transactions has broader borders than services separated by specific responsibilities."
+      "resumo": "Degree of decomposition of a system, observed in the responsibilities and boundaries of their units.",
+      "exemplo": "A service that brings together all payment transactions has broader boundaries than services separated by specific responsibilities."
     },
     "microservices": {
       "titulo": "Microservices",
