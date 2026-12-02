@@ -9,6 +9,8 @@ const CenariosReais = (() => {
   const teams = {
     t0: {
       label: 'T0',
+      // A formulação inicial (Tabela 19 da tese) chama a baixa evidência de "baixa evidência/estável".
+      regimeNames: { BE: t('Baixa evidência/estável', 'Low Evidence/Stable') },
       intro: t('Aplicação inicial do GSM. A série vai de setembro de 2023 a setembro de 2024. A equipe é estimada pela razão desenvolvedores por serviço (DS) multiplicada pela contagem.',
         'The initial application of the GSM. The series runs from September 2023 to September 2024. Team size is estimated from the developers-per-service ratio (DS) times the count.')
     },
@@ -95,6 +97,7 @@ const CenariosReais = (() => {
     return [key, {
       kind: t('Dados da tese', 'Thesis data'),
       label: team.label,
+      regimeNames: team.regimeNames,
       group: 'real',
       unit: t('Mês', 'Month'),
       start: {

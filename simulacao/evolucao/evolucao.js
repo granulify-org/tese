@@ -83,6 +83,8 @@ const Evolucao = (() => {
 (() => {
   const { t, locale, setLanguageParams } = GSMText;
   const { scenarios, indicators, regimeCopy, names, service, minimum } = Evolucao;
+  // Uma trajetória pode usar o nome do regime da sua formulação (T0 segue a aplicação inicial).
+  const regimeName = regime => scenarios[key].regimeNames?.[regime] ?? names[regime];
   const $ = selector => document.querySelector(selector);
   // Escalas comuns às trajetórias fictícias, para que a comparação entre elas seja justa.
   // Cada trajetória real tem a sua escala: T1 chega a 116 serviços, e T2 a 18.
@@ -139,7 +141,7 @@ const Evolucao = (() => {
     $('#services').classList.toggle('dense', scenarios[key].group === 'real');
     $('#timeline').style.setProperty('--n', cycles.length);
     $('#timeline').innerHTML = cycles.map(cycle => `
-      <li><button type="button" data-cycle="${cycle.index}" aria-label="${cycle.label ?? `${unit()} ${cycle.index}`}, ${cycle.services.length} ${t('serviços', 'services')}${cycle.regime ? ', ' + names[cycle.regime] : ''}">
+      <li><button type="button" data-cycle="${cycle.index}" aria-label="${cycle.label ?? `${unit()} ${cycle.index}`}, ${cycle.services.length} ${t('serviços', 'services')}${cycle.regime ? ', ' + regimeName(cycle.regime) : ''}">
         <span class="tl-bar" style="--h: ${cycle.services.length / maxServices}"><b>${cycle.services.length}</b></span>
         <span class="tl-label">${cycle.tick ?? `C${cycle.index}`}</span>
       </button></li>`).join('');
@@ -273,7 +275,7 @@ const Evolucao = (() => {
     const verdict = $('#verdict');
     const apply = () => {
       verdict.dataset.tone = cycle.regime ? tone(cycle.regime) : 'neutro';
-      $('#verdict-title').textContent = cycle.regime ? names[cycle.regime] : waiting[0];
+      $('#verdict-title').textContent = cycle.regime ? regimeName(cycle.regime) : waiting[0];
       $('#verdict-text').textContent = cycle.regime ? regimeCopy(cycle.regime, cycle.delta) : waiting[1];
       verdict.classList.remove('pop');
       if (!animate) return;
