@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Confere se os arquivos publicados do webbook Granulify são idênticos à versão assinada com SHA-256.">
+  <script>
+    // Mesmo tema do webbook: a preferência salva no navegador.
+    (() => {
+      const root = document.documentElement;
+      const apply = (theme) => { root.dataset.theme = ['light', 'paper', 'dark'].includes(theme) ? theme : 'light'; };
+      let saved = null;
+      try { saved = localStorage.getItem('granulify-webbook:theme'); } catch { /* Sem armazenamento, vale o tema claro. */ }
+      apply(saved);
+      addEventListener('storage', (event) => { if (event.key === 'granulify-webbook:theme') apply(event.newValue); });
+    })();
+  </script>
+  <title>Verificar integridade · Granulify</title>
+  <link rel="stylesheet" href="tema.css">
+  <style>
+    :root { --ok: #2f6b4f; --bad: #a8442c; --ok-fill: var(--highlight-green); --bad-fill: #f6d8cf; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    :root[data-theme="paper"] { --ok: #3c6638; --bad: #974128; --bad-fill: #ebcbb9; }
+    :root[data-theme="dark"] { --ok: #7fc49c; --bad: #e8917a; --bad-fill: #4d2c24; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); }
+    body { margin: 0; font: .95rem/1.55 var(--ui); }
+    h1, h2, p { margin: 0; }
+    a { color: inherit; text-underline-offset: .18em; }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    code, pre, .hash { font-family: var(--mono); font-size: .84em; }
+    .frame { width: min(760px, calc(100% - 40px)); margin-inline: auto; }
+    .site-header { border-bottom: 1px solid var(--rule); }
+    .header-inner { display: flex; min-height: 3.8rem; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { font: 650 1.45rem/1 var(--book); letter-spacing: -.045em; text-decoration: none; }
+    .site-header nav { display: flex; align-items: center; gap: .95rem; }
+    .site-header nav a { font-size: .88rem; font-weight: 600; text-decoration: none; }
+    .site-header nav a:hover { text-decoration: underline; }
+    .site-header .language-link { padding: .2rem .34rem; border: 1px solid var(--rule); font-size: .75rem; }
+    main { padding-block: clamp(1.6rem, 4vw, 2.8rem) 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.2rem; }
+    .kicker { color: var(--muted); font: 700 .72rem/1.35 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin-top: .4rem; font: 650 clamp(1.7rem, 4vw, 2.3rem)/1.12 var(--book); letter-spacing: -.03em; }
+    h2 { font: 650 1.2rem/1.25 var(--book); letter-spacing: -.01em; }
+    .lead { margin-top: .9rem; color: var(--muted); font: 1.05rem/1.55 var(--book); }
+    section > p + p, section > h2 + p, section > p + pre, section > pre + p { margin-top: .75rem; }
+    form { display: grid; gap: .45rem; }
+    label { font-weight: 650; font-size: .88rem; }
+    .field { display: flex; gap: .5rem; }
+    .field input { flex: 1; min-width: 0; padding: .55rem .65rem; border: 1px solid var(--rule); background: var(--subtle); font-family: var(--mono); font-size: .84rem; }
+    .field input:focus { border-color: var(--ink); outline: none; }
+    .field button, .copy { padding: .55rem 1rem; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-weight: 650; cursor: pointer; }
+    .field button:disabled { opacity: .55; cursor: progress; }
+    .hint { color: var(--muted); font-size: .84rem; }
+    .progress { display: grid; gap: .4rem; color: var(--muted); font-size: .88rem; }
+    .progress-bar { height: 3px; background: var(--faint); }
+    .progress-bar span { display: block; height: 100%; width: 0; background: var(--ink); transition: width .15s; }
+    .result { border: 1px solid var(--rule); border-left-width: 4px; padding: 1.1rem 1.2rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+    .result.ok { border-left-color: var(--ok); }
+    .result.bad { border-left-color: var(--bad); }
+    .verdict { font: 650 1.35rem/1.2 var(--book); }
+    .result.ok .verdict { color: var(--ok); }
+    .result.bad .verdict { color: var(--bad); }
+    .hashes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1rem; margin: 0; font-size: .86rem; }
+    .hashes dt { color: var(--muted); }
+    .hashes dd { margin: 0; overflow-wrap: anywhere; }
+    .hashes .match { color: var(--ok); }
+    .hashes .mismatch { color: var(--bad); }
+    .copy { justify-self: start; padding: .3rem .7rem; font-size: .8rem; background: transparent; color: var(--ink); }
+    details { font-size: .86rem; }
+    summary { cursor: pointer; font-weight: 650; }
+    table { width: 100%; margin-top: .6rem; border-collapse: collapse; }
+    th, td { padding: .3rem .5rem .3rem 0; border-bottom: 1px solid var(--faint); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 650; }
+    td:first-child { font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere; }
+    td.state-ok { color: var(--ok); }
+    td.state-bad { color: var(--bad); font-weight: 650; }
+    tr.changed td { background: var(--bad-fill); }
+    pre { margin: 0; padding: .9rem 1rem; overflow-x: auto; border: 1px solid var(--rule); background: var(--wash); line-height: 1.6; }
+    .error { padding: .8rem 1rem; border: 1px solid var(--bad); color: var(--bad); }
+    footer { border-top: 1px solid var(--rule); padding-block: 1.2rem 2rem; color: var(--muted); font-size: .84rem; }
+    @media (max-width: 560px) { .field { flex-direction: column; } .hashes { grid-template-columns: 1fr; } .hashes dd { margin-bottom: .4rem; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" id="home" href="index.html">Granulify</a>
+      <nav>
+        <a id="back" href="index.html" data-t="back">Webbook</a>
+        <a class="language-link" id="switch-language" href="?lang=en" hreflang="en" lang="en">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section>
+      <p class="kicker" data-t="kicker">Integridade do site</p>
+      <h1 data-t="title">Verificar se o site mudou</h1>
+      <p class="lead" data-t="lead">Esta página baixa cada arquivo publicado do webbook, calcula o SHA-256 de cada um e, a partir deles, a assinatura do site. Se a assinatura calculada for igual ao hash que você recebeu do autor, o site é idêntico à versão assinada.</p>
+    </section>
+
+    <section>
+      <form id="form" novalidate>
+        <label for="received" data-t="label">Hash recebido</label>
+        <div class="field">
+          <input id="received" name="hash" autocomplete="off" spellcheck="false" inputmode="text" placeholder="64 caracteres hexadecimais" data-t-placeholder="placeholder">
+          <button type="submit" id="run" data-t="run">Verificar</button>
+        </div>
+        <p class="hint" data-t="hint">Opcional. Sem ele, a página compara o site com a assinatura publicada.</p>
+      </form>
+    </section>
+
+    <div class="progress" id="progress" hidden aria-live="polite">
+      <span id="progress-text"></span>
+      <div class="progress-bar"><span id="progress-bar"></span></div>
+    </div>
+
+    <p class="error" id="error" role="alert" hidden></p>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <p class="verdict" id="verdict"></p>
+      <p id="detail"></p>
+      <dl class="hashes" id="hashes"></dl>
+      <button type="button" class="copy" id="copy" data-t="copy">Copiar assinatura calculada</button>
+      <details id="files">
+        <summary id="files-summary"></summary>
+        <table>
+          <thead><tr><th data-t="file">Arquivo</th><th data-t="state">Situação</th></tr></thead>
+          <tbody id="files-body"></tbody>
+        </table>
+      </details>
+    </section>
+
+    <section>
+      <h2 data-t="cliTitle">Verificar pelo terminal</h2>
+      <p data-t="cliIntro">Para não depender do código desta página, faça a mesma conferência no terminal do macOS ou do Linux:</p>
+      <pre id="cli"></pre>
+      <p data-t="cliExplain">O terceiro comando mostra a assinatura do site, que deve ser igual ao hash recebido. O último baixa cada arquivo e compara o SHA-256 com o manifesto: quando todos conferem, ele mostra <code>OK</code>. Num Linux sem <code>shasum</code>, troque <code>shasum -a 256</code> por <code>sha256sum</code>.</p>
+    </section>
+
+    <section>
+      <h2 data-t="howTitle">Como funciona</h2>
+      <p data-t="how1">O arquivo <a href="assinatura/SHA256SUMS">assinatura/SHA256SUMS</a> lista o SHA-256 de cada arquivo publicado: as páginas nas duas edições, os scripts, os estilos, as figuras, o PDF da tese, a animação do Apêndice C e esta página. A assinatura do site é o SHA-256 desse arquivo. Qualquer alteração em qualquer arquivo muda a assinatura.</p>
+      <p data-t="how2">Guarde a mensagem em que recebeu o hash: ela é a referência. A assinatura publicada nesta página acompanha o site e mudaria junto com ele. O histórico de cada versão da assinatura fica no <a href="https://github.com/granulify-org/tese/commits/main/assinatura">repositório público</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame" data-t="footer">Os arquivos são baixados deste mesmo endereço, sem cache, e o cálculo é feito no seu navegador.</div>
+  </footer>
+
+  <script>
+    'use strict';
+    (() => {
+      const strings = {
+        pt: {
+          locale: 'pt-BR',
+          progress: (n, total) => `Conferindo ${n} de ${total} arquivos…`,
+          invalid: 'O hash deve ter 64 caracteres hexadecimais (0–9, a–f).',
+          fileProtocol: 'Abra esta página pelo endereço publicado do webbook. O navegador não permite ler os arquivos do site a partir do disco.',
+          noCrypto: 'Este navegador não oferece SHA-256 nesta página. Use um navegador atualizado, por um endereço https, ou a verificação pelo terminal.',
+          noManifest: (error) => `Não foi possível ler assinatura/SHA256SUMS (${error}).`,
+          badManifest: 'O arquivo assinatura/SHA256SUMS não está no formato esperado.',
+          sameVerdict: 'O site não mudou.',
+          sameDetail: (total) => `A assinatura calculada é igual ao hash recebido. Os ${total} arquivos são idênticos aos da versão assinada.`,
+          changedVerdict: 'O site mudou.',
+          changedFiles: (n) => `A assinatura calculada é diferente do hash recebido. ${n === 1 ? '1 arquivo difere' : `${n} arquivos diferem`} do manifesto publicado; veja a lista abaixo.`,
+          resigned: (date) => `Os arquivos conferem com a assinatura publicada agora, mas ela é diferente do hash recebido: o site foi alterado e assinado de novo${date ? ` em ${date}` : ''}.`,
+          publishedVerdict: 'O site confere com a assinatura publicada.',
+          publishedDetail: 'Compare a assinatura calculada com o hash que você recebeu do autor. Se forem iguais, o site não mudou.',
+          driftVerdict: 'O site mudou desde a última assinatura.',
+          driftDetail: (n) => `${n === 1 ? '1 arquivo difere' : `${n} arquivos diferem`} do manifesto publicado; veja a lista abaixo.`,
+          computed: 'Assinatura calculada',
+          received: 'Hash recebido',
+          published: 'Assinatura publicada',
+          generated: 'Gerada em',
+          filesSummary: (total, changed) => changed ? `Arquivos conferidos: ${total}, com ${changed} ${changed === 1 ? 'diferença' : 'diferenças'}` : `Arquivos conferidos: ${total}`,
+          ok: 'confere',
+          altered: 'alterado',
+          missing: 'indisponível',
+          copied: 'Copiada',
+          home: 'index.html'
+        },
+        en: {
+          locale: 'en',
+          back: 'Webbook',
+          kicker: 'Site integrity',
+          title: 'Check whether the site has changed',
+          lead: 'This page downloads every published file of the webbook, computes the SHA-256 of each one and, from those, the site signature. If the computed signature equals the hash you received from the author, the site is identical to the signed version.',
+          label: 'Received hash',
+          placeholder: '64 hexadecimal characters',
+          hint: 'Optional. Without it, the page compares the site with the published signature.',
+          run: 'Verify',
+          copy: 'Copy computed signature',
+          file: 'File',
+          state: 'Status',
+          cliTitle: 'Verify from the terminal',
+          cliIntro: 'To avoid relying on this page’s code, run the same check in a macOS or Linux terminal:',
+          cliExplain: 'The third command prints the site signature, which must equal the received hash. The last one downloads every file and compares its SHA-256 with the manifest: when all match, it prints <code>OK</code>. On Linux without <code>shasum</code>, replace <code>shasum -a 256</code> with <code>sha256sum</code>.',
+          howTitle: 'How it works',
+          how1: 'The file <a href="assinatura/SHA256SUMS">assinatura/SHA256SUMS</a> lists the SHA-256 of every published file: the pages in both editions, scripts, stylesheets, figures, the thesis PDF, the Appendix C animation and this page. The site signature is the SHA-256 of that file. Any change to any file changes the signature.',
+          how2: 'Keep the message in which you received the hash: it is the reference. The signature published on this page travels with the site and would change along with it. Every version of the signature is recorded in the <a href="https://github.com/granulify-org/tese/commits/main/assinatura">public repository</a>.',
+          footer: 'Files are downloaded from this same address, without cache, and the computation runs in your browser.',
+          progress: (n, total) => `Checking ${n} of ${total} files…`,
+          invalid: 'The hash must have 64 hexadecimal characters (0–9, a–f).',
+          fileProtocol: 'Open this page from the webbook’s published address. Browsers do not allow reading the site files from disk.',
+          noCrypto: 'This browser does not provide SHA-256 on this page. Use an up-to-date browser over https, or the terminal check.',
+          noManifest: (error) => `Could not read assinatura/SHA256SUMS (${error}).`,
+          badManifest: 'The file assinatura/SHA256SUMS is not in the expected format.',
+          sameVerdict: 'The site has not changed.',
+          sameDetail: (total) => `The computed signature equals the received hash. All ${total} files are identical to the signed version.`,
+          changedVerdict: 'The site has changed.',
+          changedFiles: (n) => `The computed signature differs from the received hash. ${n === 1 ? '1 file differs' : `${n} files differ`} from the published manifest; see the list below.`,
+          resigned: (date) => `The files match the signature published now, but it differs from the received hash: the site was changed and signed again${date ? ` on ${date}` : ''}.`,
+          publishedVerdict: 'The site matches the published signature.',
+          publishedDetail: 'Compare the computed signature with the hash you received from the author. If they are equal, the site has not changed.',
+          driftVerdict: 'The site has changed since the last signature.',
+          driftDetail: (n) => `${n === 1 ? '1 file differs' : `${n} files differ`} from the published manifest; see the list below.`,
+          computed: 'Computed signature',
+          received: 'Received hash',
+          published: 'Published signature',
+          generated: 'Generated on',
+          filesSummary: (total, changed) => changed ? `Files checked: ${total}, ${changed} ${changed === 1 ? 'difference' : 'differences'}` : `Files checked: ${total}`,
+          ok: 'matches',
+          altered: 'changed',
+          missing: 'unavailable',
+          copied: 'Copied',
+          home: 'index.en.html'
+        }
+      };
+
+      const params = new URLSearchParams(location.search);
+      const lang = params.get('lang') === 'en' ? 'en' : 'pt';
+      const t = strings[lang];
+      const $ = (id) => document.getElementById(id);
+      const base = new URL('.', location.href);
+      const siteUrl = base.href.replace(/\/$/, '');
+
+      // Idioma: a página traz o português; o inglês substitui os textos marcados.
+      const languageLink = $('switch-language');
+      const otherParams = new URLSearchParams(params);
+      if (lang === 'en') {
+        document.documentElement.lang = 'en';
+        document.title = 'Verify integrity · Granulify';
+        for (const element of document.querySelectorAll('[data-t]')) {
+          if (t[element.dataset.t] !== undefined) element.innerHTML = t[element.dataset.t];
+        }
+        for (const element of document.querySelectorAll('[data-t-placeholder]')) element.placeholder = t[element.dataset.tPlaceholder];
+        $('home').href = $('back').href = t.home;
+        otherParams.delete('lang');
+        Object.assign(languageLink, { textContent: 'PT', title: 'Português', hreflang: 'pt-BR', lang: 'pt-BR' });
+        languageLink.setAttribute('aria-label', 'Ler em português');
+      } else {
+        otherParams.set('lang', 'en');
+        Object.assign(languageLink, { title: 'English' });
+        languageLink.setAttribute('aria-label', 'Read in English');
+      }
+      languageLink.href = `${location.pathname}${otherParams.toString() ? `?${otherParams}` : ''}`;
+
+      $('cli').textContent = [
+        `SITE=${siteUrl}`,
+        'curl -fsS "$SITE/assinatura/SHA256SUMS" -o SHA256SUMS',
+        'shasum -a 256 SHA256SUMS',
+        'while read -r h f; do echo "$(curl -fsS "$SITE/$f" | shasum -a 256 | cut -d\' \' -f1)  $f"; done < SHA256SUMS | diff SHA256SUMS - && echo OK'
+      ].join('\n');
+
+      const hex = (buffer) => [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+      const sha256 = async (data) => hex(await crypto.subtle.digest('SHA-256', data));
+      async function download(path) {
+        const response = await fetch(new URL(path, base), { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.arrayBuffer();
+      }
+      async function pool(items, size, task) {
+        let next = 0;
+        const worker = async () => { while (next < items.length) await task(items[next++]); };
+        await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
+      }
+      function formatDate(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleString(t.locale, { dateStyle: 'long', timeStyle: 'short' });
+      }
+      function fail(message) {
+        $('error').textContent = message;
+        $('error').hidden = false;
+      }
+
+      const copyLabel = $('copy').textContent;
+      const form = $('form');
+      const input = $('received');
+      const button = $('run');
+      let computedSignature = '';
+
+      async function verify() {
+        $('error').hidden = true;
+        $('result').hidden = true;
+        const typed = input.value.replace(/\s+/g, '').toLowerCase();
+        if (typed && !/^[0-9a-f]{64}$/.test(typed)) return fail(t.invalid);
+        if (location.protocol === 'file:') return fail(t.fileProtocol);
+        if (!globalThis.crypto?.subtle) return fail(t.noCrypto);
+
+        button.disabled = true;
+        try {
+          let manifestBytes;
+          try { manifestBytes = await download('assinatura/SHA256SUMS'); } catch (error) { return fail(t.noManifest(error.message)); }
+          const lines = new TextDecoder().decode(manifestBytes).split('\n').filter(Boolean);
+          const entries = lines.map((line) => /^([0-9a-f]{64}) {2}([A-Za-z0-9._/-]+)$/.exec(line));
+          if (!entries.length || entries.some((match) => !match)) return fail(t.badManifest);
+          const files = entries.map(([, expected, path]) => ({ expected, path, actual: null }));
+          const publishedSignature = await sha256(manifestBytes);
+          let summary = null;
+          try { summary = JSON.parse(new TextDecoder().decode(await download('assinatura/assinatura.json'))); } catch { /* Só a data depende deste resumo. */ }
+
+          $('progress').hidden = false;
+          let done = 0;
+          const step = () => {
+            $('progress-text').textContent = t.progress(done, files.length);
+            $('progress-bar').style.width = `${(done / files.length) * 100}%`;
+          };
+          step();
+          await pool(files, 6, async (file) => {
+            try { file.actual = await sha256(await download(file.path)); } catch { file.actual = null; }
+            done += 1;
+            step();
+          });
+
+          // A assinatura é recalculada a partir dos arquivos baixados, não lida do manifesto.
+          const rebuilt = files.map((file) => `${file.actual ?? 'indisponivel'}  ${file.path}\n`).join('');
+          computedSignature = await sha256(new TextEncoder().encode(rebuilt));
+          const changed = files.filter((file) => file.actual !== file.expected);
+          const date = summary?.hash === publishedSignature ? formatDate(summary.gerado_em) : '';
+          render({ files, changed, typed, publishedSignature, date });
+        } finally {
+          button.disabled = false;
+          $('progress').hidden = true;
+        }
+      }
+
+      function render({ files, changed, typed, publishedSignature, date }) {
+        let good;
+        let verdict;
+        let detail;
+        if (typed) {
+          good = computedSignature === typed;
+          verdict = good ? t.sameVerdict : t.changedVerdict;
+          detail = good ? t.sameDetail(files.length) : changed.length ? t.changedFiles(changed.length) : t.resigned(date);
+        } else {
+          good = changed.length === 0;
+          verdict = good ? t.publishedVerdict : t.driftVerdict;
+          detail = good ? t.publishedDetail : t.driftDetail(changed.length);
+        }
+        const result = $('result');
+        result.className = `result ${good ? 'ok' : 'bad'}`;
+        $('verdict').textContent = verdict;
+        $('detail').textContent = detail;
+
+        const rows = [[t.computed, computedSignature, typed ? (good ? 'match' : 'mismatch') : '']];
+        if (typed) rows.push([t.received, typed, good ? 'match' : 'mismatch']);
+        rows.push([t.published, publishedSignature, '']);
+        if (date) rows.push([t.generated, date, '']);
+        $('hashes').replaceChildren(...rows.flatMap(([label, value, state], index) => {
+          const term = document.createElement('dt');
+          term.textContent = label;
+          const description = document.createElement('dd');
+          description.textContent = value;
+          if (index < rows.length - (date ? 1 : 0)) description.classList.add('hash');
+          if (state) description.classList.add(state);
+          return [term, description];
+        }));
+
+        const ordered = [...changed, ...files.filter((file) => !changed.includes(file))];
+        $('files-body').replaceChildren(...ordered.map((file) => {
+          const row = document.createElement('tr');
+          const name = document.createElement('td');
+          name.textContent = file.path;
+          const state = document.createElement('td');
+          const ok = file.actual === file.expected;
+          state.textContent = ok ? t.ok : file.actual ? t.altered : t.missing;
+          state.className = ok ? 'state-ok' : 'state-bad';
+          if (!ok) row.className = 'changed';
+          row.append(name, state);
+          return row;
+        }));
+        $('files-summary').textContent = t.filesSummary(files.length, changed.length);
+        $('files').open = changed.length > 0;
+        $('copy').textContent = copyLabel;
+        result.hidden = false;
+      }
+
+      $('copy').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(computedSignature);
+          $('copy').textContent = t.copied;
+        } catch { /* Sem permissão de cópia, a assinatura continua visível para seleção. */ }
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        verify();
+      });
+
+      // O link enviado aos revisores traz ?hash=: a conferência começa ao abrir.
+      const fromLink = params.get('hash');
+      if (fromLink) {
+        input.value = fromLink;
+        verify();
+      }
+    })();
+  </script>
+</body>
+</html>

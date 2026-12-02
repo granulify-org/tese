@@ -1,0 +1,8 @@
+{
+  "algoritmo": "SHA-256",
+  "hash": "dd5d23120191c853427b1249b9c7153491c05d42a7fe274e77d1bed98e1434f8",
+  "arquivos": 67,
+  "gerado_em": "2026-12-02T13:56:12-03:00",
+  "manifesto": "assinatura/SHA256SUMS",
+  "site": "https://granulify-org.github.io/tese/"
+}

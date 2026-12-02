@@ -57,3 +57,19 @@ A animação em `simulacao/` tem o webbook como fonte. Ela veio do material comp
 - `evolucao/cenarios.js` traz as quatro trajetórias fictícias, e `evolucao/reais.js`, os textos das trajetórias de T0, T1 e T2.
 - `evolucao/leituras.js` traz as leituras do GSM de cada ciclo e é gerado pelo gerador privado do material complementar (`node gerador/gerar.mjs`), que fica fora deste repositório por conter o código das fórmulas. Copie para cá apenas o arquivo gerado.
 - A página cita as Tabelas 29 e 32 da tese, com os regimes mensais. Confira essas referências depois de cada build que renumere tabelas.
+
+## Assinatura para os revisores
+
+`assinatura/` e `verificar.html` permitem que os revisores confirmem que o site publicado não mudou. `assinatura/SHA256SUMS` lista o SHA-256 de cada arquivo publicado, no formato de `shasum -a 256`, e o SHA-256 desse arquivo é a assinatura do site. Ficam fora `tools/`, os arquivos Markdown e os ocultos, que o GitHub Pages não serve como estão.
+
+Com a versão da revisão no ar:
+
+```sh
+python3 tools/assinatura.py              # grava assinatura/ e mostra a assinatura e o link
+git add assinatura verificar.html && git commit -m "Assina a versão para revisão" && git push
+python3 tools/assinatura.py --conferir   # depois que o GitHub Pages publicar
+```
+
+Envie aos revisores a assinatura e o link `verificar.html?hash=<assinatura>`. A página baixa cada arquivo sem cache, recalcula a assinatura no navegador e mostra quais arquivos mudaram. Ela também traz os comandos para conferir pelo terminal, sem depender do código da página. O histórico do repositório registra cada assinatura publicada.
+
+Gere a assinatura de novo só quando uma nova versão for enviada aos revisores. Até lá, depois de um build ou de outra alteração, a página aponta os arquivos que diferem da assinatura publicada. `assinatura.json` só muda de data quando a assinatura muda.
