@@ -2,8 +2,10 @@
 
 const language = document.documentElement.lang === 'en' ? 'en' : 'pt-BR';
 const translations = window.WEBBOOK_STRINGS || {};
-function translate(message, values = {}) {
-  return (translations[message] ?? message).replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
+// O contexto separa textos iguais em português que têm traduções diferentes ("contexto|texto").
+function translate(message, values = {}, context) {
+  const text = (context && translations[`${context}|${message}`]) ?? translations[message] ?? message;
+  return text.replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
 }
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -717,11 +719,26 @@ function markTablePreview(link) {
   return true;
 }
 
-function preparePreview(title, caption, target, tableMode) {
+function equationForDestination(destination) {
+  const key = destination && formulaByAnchor.get(destination.id);
+  const math = key && destination.closest('math[display="block"]');
+  if (!math) return;
+  return { key, block: math.closest('table.equation, table.equation-star') || math };
+}
+
+function markEquationPreview(link) {
+  if (!equationForDestination(linkedDestination(link))) return false;
+  link.setAttribute('aria-haspopup', 'dialog');
+  link.setAttribute('aria-controls', figurePreview.id);
+  return true;
+}
+
+function preparePreview(title, caption, target, mode) {
   closeQuote();
   window.WEBBOOK_FIGURE_PLAYBACK?.pause();
   pauseFigurePreview = undefined;
-  figurePreview.classList.toggle('table-preview', tableMode);
+  figurePreview.classList.toggle('table-preview', mode === 'table');
+  figurePreview.classList.toggle('equation-preview', mode === 'equation');
   $('#figure-preview-title').textContent = title;
   $('#figure-preview-caption').textContent = caption;
   figurePreviewSource.hash = target;
@@ -747,7 +764,7 @@ function openFigurePreview(figure, opener) {
   const target = $('a[id]', figure)?.id || figure.id;
 
   closeEntryPopup({ restore: false });
-  preparePreview(title, captionText.slice(captionNumber.length).trim(), target, false);
+  preparePreview(title, captionText.slice(captionNumber.length).trim(), target, 'figure');
 
   const artwork = element('div', 'figure-preview-artwork');
   const image = element('img');
@@ -774,8 +791,9 @@ function openFigurePreview(figure, opener) {
   showPreview(opener);
 }
 
-function clonePreviewTable(table) {
-  const copy = table.cloneNode(true);
+// A prévia é uma cópia: os ids recebem prefixo para não duplicar os do capítulo.
+function clonePreview(node) {
+  const copy = node.cloneNode(true);
   const ids = new Map();
   for (const node of [copy, ...$$('[id]', copy)]) {
     if (!node.id) continue;
@@ -790,6 +808,11 @@ function clonePreviewTable(table) {
     }
   }
   for (const button of $$('button.term', copy)) button.replaceWith(...button.childNodes);
+  return copy;
+}
+
+function clonePreviewTable(table) {
+  const copy = clonePreview(table);
   copy.caption?.remove();
   copy.setAttribute('aria-labelledby', 'figure-preview-title');
   return copy;
@@ -801,7 +824,7 @@ function openTablePreview(table, destination, opener) {
   const [, title, description] = /^((?:Tabela|Table)\s+\d+(?:\.\d+)*)\s*[:–—-]\s*(.*)$/.exec(caption) || [];
   const row = destination.closest('tr');
   const isRow = row?.closest('table') === table && !row.hidden;
-  preparePreview(title || translate('Prévia da tabela'), description || caption, isRow && row.id ? row.id : table.id, true);
+  preparePreview(title || translate('Prévia da tabela'), description || caption, isRow && row.id ? row.id : table.id, 'table');
 
   const scroll = element('div', 'table-scroll');
   scroll.dataset.columns = table.parentElement.dataset.columns || '';
@@ -825,6 +848,38 @@ function openTablePreview(table, destination, opener) {
     const headerHeight = copy.tHead?.getBoundingClientRect().height || 0;
     scroll.scrollTop = selected.getBoundingClientRect().top - scroll.getBoundingClientRect().top - headerHeight - 8;
   }
+}
+
+function openEquationPreview({ key, block }, opener) {
+  const formula = entries.formulas[key];
+  closeEntryPopup({ restore: false });
+  preparePreview(translate('Equação {number}', { number: formula.number }), formula.titulo, formula.anchor, 'equation');
+
+  const panel = element('div', 'equation-preview-panel');
+  const frame = element('div', 'formula-frame');
+  const scroll = element('div', 'math-scroll');
+  scroll.append(clonePreview(block));
+  frame.append(scroll);
+  panel.append(frame);
+  if (formula.resumo) panel.append(element('p', 'equation-preview-summary', formula.resumo));
+  const explain = element('button', 'related-link', translate('Entender equação {number}', { number: formula.number }));
+  explain.type = 'button';
+  explain.addEventListener('click', () => {
+    // A ficha do guia abre junto à referência que abriu a prévia, quando ela está no texto.
+    figurePreviewOpener = undefined;
+    figurePreview.close();
+    showEntry('formulas', key, bookChapters.contains(opener) ? opener : undefined);
+  });
+  panel.append(explain);
+  figurePreviewStage.replaceChildren(panel);
+  showPreview(opener);
+}
+
+function figureZoomIcon() {
+  const icon = element('span', 'figure-zoom');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+  return icon;
 }
 
 function enhanceChapter(article) {
@@ -855,9 +910,18 @@ function enhanceChapter(article) {
       link.href = img.src;
       link.target = '_blank';
       link.rel = 'noopener';
+      link.title = translate('Ampliar figura');
       img.before(link);
       link.append(img);
       window.WEBBOOK_FIGURE_PLAYBACK?.attach(link, img, { language, translate, element });
+      // O ícone se alinha à borda direita da imagem; figuras com reprodução já têm uma moldura posicionada.
+      let frame = img.parentElement;
+      if (!frame.classList.contains('figure-playback-frame')) {
+        frame = element('span', 'figure-image-frame');
+        img.before(frame);
+        frame.append(img);
+      }
+      frame.append(figureZoomIcon());
     }
   }
   const blocks = new Set($$('math[display="block"]', article).map((math) =>
@@ -886,7 +950,7 @@ function enhanceChapter(article) {
     trigger.setAttribute('aria-controls', 'entry-popup');
   }
   for (const link of $$('a[href^="#"], a.figure-image', article)) {
-    if (markTablePreview(link)) continue;
+    if (markTablePreview(link) || markEquationPreview(link)) continue;
     if (!linkedFigure(link)) continue;
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', 'figure-preview');
@@ -1645,12 +1709,16 @@ function renderReview() {
       if (item.comment) row.append(element('p', 'review-comment', item.comment));
       const actions = element('div', 'review-item-actions');
       if (anchor) {
-        const link = element('a', 'review-source', translate('Ver trecho'));
+        const link = element('a', 'review-source', translate('Ir para o texto', {}, 'anotação'));
         link.href = '#' + annotationHashPrefix + annotationId(item);
         actions.append(link);
       }
-      if (item.highlighted) actions.append(reviewRemovalButton(item, 'Remover destaque', { highlighted: false }, 'Destaque removido.'));
-      if (item.comment) actions.append(reviewRemovalButton(item, 'Excluir comentário', { comment: '' }, 'Comentário excluído.'));
+      // A remoção parcial só faz sentido quando o trecho tem destaque e comentário.
+      if (item.highlighted && item.comment) {
+        actions.append(reviewRemovalButton(item, 'Remover destaque', { highlighted: false }, 'Destaque removido.'),
+          reviewRemovalButton(item, 'Excluir comentário', { comment: '' }, 'Comentário excluído.'));
+      }
+      actions.append(reviewRemovalButton(item, 'Excluir anotação', { highlighted: false, comment: '' }, 'Anotação excluída.'));
       row.append(actions);
       list.append(row);
       const entry = [`${++number}. ${type} — ${context}`, `“${excerpt}”`];
@@ -1972,6 +2040,12 @@ document.addEventListener('click', (event) => {
       openTablePreview(table, destination, link);
       return;
     }
+    const equation = equationForDestination(destination);
+    if (equation) {
+      event.preventDefault();
+      openEquationPreview(equation, link);
+      return;
+    }
     if (destination && figurePreview.open && figurePreview.contains(link)) {
       event.preventDefault();
       goFromPreview(destination.id);
@@ -2106,7 +2180,7 @@ figurePreview.addEventListener('close', () => {
   pauseFigurePreview = undefined;
   figurePreviewStage.replaceChildren();
   figurePreviewControls.replaceChildren();
-  figurePreview.classList.remove('table-preview');
+  figurePreview.classList.remove('table-preview', 'equation-preview');
   figurePreviewOpener?.focus({ preventScroll: true });
   figurePreviewOpener = undefined;
 });

@@ -76,7 +76,7 @@ Quando um script gera várias figuras, copie para `assets/en/` só as que estão
 
 - `indice.en.js` tiver as mesmas chaves de `indice.js`;
 - `guia.en.js` tiver a mesma estrutura de `guia.js` quando os dois são comparados por posição. Os nomes de grupo e alguns rótulos de item são chaves traduzidas de propósito ("Objetivos específicos" → "Specific objectives", "Bloco A" → "Block A"). Os valores de `secao` têm de ser idênticos;
-- `ui.en.js` tiver um par para cada texto de `translate()`. Ficam sem par apenas os modelos sem palavras em português, como `{team} · CNS {count} · NB {nb} · {regime}`.
+- `ui.en.js` tiver um par para cada texto de `translate()`. Ficam sem par apenas os modelos sem palavras em português, como `{team} · CNS {count} · NB {nb} · {regime}`. Quando o mesmo texto em português tem dois sentidos, `translate(texto, valores, contexto)` procura antes a chave `contexto|texto`. Exemplo: `anotação|Ir para o texto` → "Go to the text", enquanto o link de pular navegação usa `Ir para o texto` → "Skip to the text".
 
 ### 6. Verificar
 

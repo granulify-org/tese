@@ -579,7 +579,7 @@ body.drawer-visible { overflow: hidden; }
 }
 .term:hover { background: var(--faint); text-decoration-style: solid; }
 .inline-math { border-bottom: 1px dotted var(--muted); line-height: 1; }
-:is(.chapter, .table-preview) math { font-family: var(--math); }
+:is(.chapter, .table-preview, .equation-preview) math { font-family: var(--math); }
 .chapter math[display="inline"] { font-size: 1em; }
 .formula-frame {
   padding: .7rem .8rem;
@@ -606,8 +606,27 @@ body.drawer-visible { overflow: hidden; }
 .chapter figure { margin: 1.55rem 0; }
 .chapter img { display: block; max-width: 100%; height: auto; margin: .6rem auto; }
 .figure-image { display: block; border-block: 1px solid var(--rule); padding: .32rem 0; text-align: center; }
-.figure-playback-frame { position: relative; display: block; width: fit-content; max-width: 100%; margin: .6rem auto; }
-.chapter .figure-playback-frame img { margin: 0; }
+:is(.figure-playback-frame, .figure-image-frame) { position: relative; display: block; width: fit-content; max-width: 100%; margin: .6rem auto; }
+.chapter :is(.figure-playback-frame, .figure-image-frame) img { margin: 0; }
+/* O ícone fica abaixo da imagem, alinhado à sua borda direita, para não cobrir rótulos da figura. */
+.figure-image:has(.figure-zoom) { padding-bottom: 2.1rem; }
+.figure-zoom {
+  position: absolute;
+  top: calc(100% + .4rem);
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid var(--rule);
+  border-radius: .3rem;
+  background: var(--paper);
+  color: var(--ink);
+  pointer-events: none;
+  transition: background-color .15s, color .15s;
+}
+.figure-zoom svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.figure-image:is(:hover, :focus-visible) .figure-zoom { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .figure-playback-overlay { position: absolute; inset: 0; pointer-events: none; }
 .figure-playback-highlight, .figure-playback-cursor {
   position: absolute;
@@ -727,8 +746,9 @@ body.drawer-visible { overflow: hidden; }
 .review-item[data-highlighted] .review-quote { border-inline-start-color: var(--annotation-rule); background: var(--marker-color, var(--highlight-panel)); }
 .review-comment { margin: .45rem 0; font-size: .93rem; line-height: 1.5; white-space: pre-wrap; }
 .review-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin-top: .45rem; }
-.review-source { color: var(--muted); font-size: .85rem; }
-.review-item-actions button {
+.review-item-actions :is(button, .review-source) {
+  display: inline-flex;
+  align-items: center;
   min-height: 1.85rem;
   padding: .28rem .55rem;
   border: 1px solid var(--rule);
@@ -736,8 +756,10 @@ body.drawer-visible { overflow: hidden; }
   color: var(--ink);
   font-size: .8rem;
   font-weight: 600;
+  text-decoration: none;
 }
-.review-item-actions button:hover { background: var(--wash); }
+.review-item-actions .review-source { border-color: var(--ink); }
+.review-item-actions :is(button, .review-source):hover { background: var(--wash); }
 
 .guide-tabs { display: flex; flex-wrap: wrap; gap: 0 .85rem; margin-bottom: .85rem; border-bottom: 1px solid var(--rule); }
 .guide-tabs button {
@@ -1159,6 +1181,11 @@ html:has(.figure-preview[open]) { overflow: hidden; }
   padding-inline: clamp(.6rem, 3vw, 2rem);
 }
 .table-preview-hint { margin: 0; color: var(--muted); font: .82rem/1.4 var(--ui); }
+.equation-preview .figure-preview-stage { container-type: normal; }
+.equation-preview-panel { width: min(100%, 52rem); }
+.equation-preview-panel .formula-frame { margin: 0; padding: 1.1rem 1.2rem; border: 1px solid var(--rule); background: var(--paper); }
+.equation-preview-panel .math-scroll { font-size: 1.3rem; }
+.equation-preview-summary { margin: .85rem 0 .3rem; font: .95rem/1.5 var(--ui); }
 .table-preview .table-scroll {
   grid-row: 2;
   min-width: 0;
@@ -1269,7 +1296,7 @@ html:has(.figure-preview[open]) { overflow: hidden; }
   ::highlight(quote-comment) { text-decoration: none; }
   .chapter[hidden], .book-cover[hidden] { display: block !important; }
   .chapter { page-break-before: always; font-size: 11pt; }
-  .formula-actions { display: none; }
+  .formula-actions, .figure-zoom { display: none; }
   .figure-playback, .figure-playback-overlay { display: none; }
   .figure-preview[open] { display: none; }
 }
