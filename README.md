@@ -20,6 +20,7 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - As referências a tabelas no texto, no Guia e na busca abrem a prévia em tela cheia. Ela tem cabeçalho fixo, rolagem e texto selecionável. Quando a referência aponta para uma linha, a prévia abre com essa linha em destaque. Use **Ver no texto** para ir até o conteúdo no capítulo.
 - Clique numa referência a uma figura no texto ou na própria imagem para abrir a prévia em tela cheia. O ícone **⤢** abaixo de cada imagem indica que ela abre na prévia. Use **Fechar** ou `Esc` para voltar ao ponto de leitura, ou **Ver no texto** para ir até a figura.
 - As referências às 13 equações numeradas abrem a mesma prévia, com a fórmula e o resumo do Guia de leitura. Use **Entender equação** para abrir a explicação completa junto ao trecho, ou **Ver no texto** para ir até a equação.
+- No Apêndice C, **Abrir a simulação** e **Simular esta etapa** abrem em tela cheia a simulação interativa do exemplo, com os dados de maio e junho de 2024 de T0. Cada seção de C.1 a C.6 abre a etapa correspondente. Use **Fechar** ou `Esc` para voltar à leitura.
 - As figuras 1, 9, 10, 13 a 16, 18 e 19 têm **Reproduzir** no capítulo e na prévia em tela cheia. Cada etapa dura 1,8 segundo. Use as setas para percorrer as etapas no seu ritmo. O botão **↻** pausa a reprodução e volta à primeira etapa. Na Figura 19, o mesmo mês é destacado em T1 e T2, com os valores da Tabela 32.
 - Os números de linha aparecem por padrão. Use **Linhas** para ocultá-los ou mostrá-los. A contagem recomeça em cada capítulo e acompanha a largura da leitura.
 - Clique em um **número de linha** para salvar o ponto de leitura no navegador. Clique na linha marcada para apagar a marcação. Ela é recuperada ao reabrir o webbook e também pode ser acessada em **Retomar leitura**, no sumário.
@@ -36,9 +37,18 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 A partir da raiz do projeto da tese, compile a versão PDF em `texto/` com o fluxo habitual e execute:
 
 ```sh
-python3 webtese/tools/build.py
+python3 tools/build.py
 ```
 
-O gerador usa `make4ht` com MathML e, quando disponível, `pdftoppm` para rasterizar as figuras vetoriais. Ele lê a bibliografia e os auxiliares do LaTeX e não modifica os fontes em `texto/`. As explicações didáticas ficam em `webtese/guia.js`.
+O gerador usa `make4ht` com MathML e, quando disponível, `pdftoppm` para rasterizar as figuras vetoriais. Ele lê a bibliografia e os auxiliares do LaTeX e não modifica os fontes em `texto/`. As explicações didáticas ficam em `guia.js`.
 
-O fluxo acima regenera a edição em português. Ao atualizar a tese, sincronize também o texto e as âncoras da edição inglesa em `index.en.html` e `assets/indice.en.js`. O conteúdo do Guia em inglês está em `guia.en.js` e as mensagens dinâmicas da interface em `assets/ui.en.js`.
+O fluxo acima regenera a edição em português. Ao atualizar a tese, sincronize também o texto e as âncoras da edição inglesa em `index.en.html` e `assets/indice.en.js`, seguindo `.agents/traducao-en.md`. O conteúdo do Guia em inglês está em `guia.en.js` e as mensagens dinâmicas da interface em `assets/ui.en.js`.
+
+## Simulação do Apêndice C
+
+A simulação em `simulacao/` tem o webbook como fonte. Ela veio do material complementar da tese e abre dentro do Apêndice C, numa janela com a página em `?embed`, que esconde o cabeçalho, a capa e o rodapé próprios. Aberta sozinha, em `simulacao/apendice-c.html`, ela funciona como página avulsa.
+
+- `apendice-c.html` e `en/appendix-c.html` trazem o texto das sete etapas em cada idioma.
+- `rotulos.js` traz os nomes em português dos indicadores, das métricas e dos regimes. Os nomes em inglês ficam em `idioma.js`. Os regimes seguem os rótulos da tese.
+- `exemplo.js` traz os dados de entrada de T0. `exemplo-calculado.js` traz os resultados de junho de 2024 e é gerado pelo gerador privado do material complementar (`node gerador/gerar.mjs`), que fica fora deste repositório por conter o código das fórmulas do GSM. Copie para cá apenas o arquivo gerado.
+- As referências da página a equações, tabelas e seções da tese ("Equação (1) · Apêndice C.1", "Tabela 19 · Apêndice C.5") seguem a numeração da tese. Confira-as depois de cada build que renumere tabelas ou equações.

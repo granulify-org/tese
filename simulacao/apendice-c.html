@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Uma trilha interativa pelo Método de Saturação de Granularidade, com o exemplo real do Apêndice C da tese Granulify.">
+  <meta name="theme-color" content="#f7f7fa">
+  <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+  <title>GSM com os dados da tese · Apêndice C</title>
+  <link rel="alternate" hreflang="en" href="./en/appendix-c.html">
+  <link rel="stylesheet" href="./estilo.css">
+  <script defer src="./idioma.js"></script>
+  <script defer src="./rotulos.js"></script>
+  <script defer src="./exemplo.js"></script>
+  <script defer src="./exemplo-calculado.js"></script>
+  <script defer src="./trilha.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#trilha">Pular para a trilha</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="../index.html" aria-label="Granulify, webbook da tese">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>granulify<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="topbar-links" aria-label="Navegação principal">
+        <a class="top-link" href="#referencias">Referências da tese <span aria-hidden="true">↗</span></a>
+        <a class="language-link" data-language href="./en/appendix-c.html" lang="en" hreflang="en" aria-label="English">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Material complementar à tese</p>
+        <h1 id="hero-title">GSM com os <em>dados da tese.</em></h1>
+        <p class="hero-lead">Como o Método de Saturação de Granularidade transforma dados mensais em um sinal para avaliar a divisão ou a união de microsserviços.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#dados" data-jump>Começar a trilha <span aria-hidden="true">↓</span></a>
+          <span class="hero-meta">7 etapas interativas</span>
+        </div>
+      </div>
+      <figure class="flow">
+        <figcaption><span class="flow-dot"></span> O caminho dos dados</figcaption>
+        <ol class="flow-list">
+          <li><span class="flow-symbol symbol-input" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Dois meses de dados</strong><small>Métricas e serviços</small></span></li>
+          <li><span class="flow-symbol symbol-signal" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Um resumo da mudança</strong><small>Direção e intensidade</small></span></li>
+          <li><span class="flow-symbol symbol-regime" aria-hidden="true">↳</span><span><strong>Uma leitura no contexto</strong><small>Histórico e regime</small></span></li>
+        </ol>
+      </figure>
+    </section>
+
+    <div class="shell course" id="trilha">
+      <aside class="course-sidebar">
+        <nav class="lesson-nav" aria-labelledby="nav-title">
+          <div class="nav-heading"><h2 id="nav-title">A trilha</h2><span id="nav-progress" class="enhanced"></span></div>
+          <div class="progress enhanced" id="progress" role="progressbar" aria-label="Etapa atual da trilha" aria-valuemin="0" aria-valuemax="7" aria-valuenow="1"><span></span></div>
+          <ol class="step-list">
+            <li><a href="#dados" data-jump><span>01</span> Escolha os dados</a></li>
+            <li><a href="#variacoes" data-jump><span>02</span> Compare as métricas</a></li>
+            <li><a href="#indicadores" data-jump><span>03</span> Resuma por indicador</a></li>
+            <li><a href="#escore" data-jump><span>04</span> Chegue ao escore</a></li>
+            <li><a href="#historico" data-jump><span>05</span> Calibre com o histórico</a></li>
+            <li><a href="#regime" data-jump><span>06</span> Classifique o mês</a></li>
+            <li><a href="#leitura" data-jump><span>07</span> Interprete o resultado</a></li>
+          </ol>
+          <div class="mobile-nav enhanced">
+            <label for="step-select">Ir para a etapa</label>
+            <select id="step-select"></select>
+          </div>
+        </nav>
+      </aside>
+
+      <div class="lesson-content">
+        <section class="lesson" id="dados" aria-labelledby="dados-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 01 <span></span> Dados de entrada</p>
+            <h2 id="dados-title" tabindex="-1">Comece com dois meses</h2>
+            <p>Em junho, o inventário cresceu de 54 para 56 microsserviços. O que mudou nas métricas nesse mesmo período? O GSM começa colocando maio e junho lado a lado, com as mesmas unidades e regras de coleta.</p>
+          </div>
+          <div class="workbench">
+            <div class="bench-heading"><h3>O caso da tese</h3><span class="tag">Aplicação inicial · T0</span></div>
+            <div class="month-flow">
+              <div class="month-card"><span>Maio de 2024</span><div><strong>54</strong> serviços</div></div>
+              <div class="month-arrow" aria-label="Aumento de dois serviços"><b>+2</b><span aria-hidden="true">→</span></div>
+              <div class="month-card current"><span>Junho de 2024</span><div><strong>56</strong> serviços</div></div>
+            </div>
+            <div class="metric-preview" aria-label="Dois exemplos de métricas">
+              <div><span>Cobertura de testes</span><strong>90,39% <span aria-hidden="true">→</span><span class="sr-only"> para </span> 88,39%</strong></div>
+              <div><span>Taxa de falha de implantação</span><strong>20,00% <span aria-hidden="true">→</span><span class="sr-only"> para </span> 8,33%</strong></div>
+            </div>
+            <details class="disclosure">
+              <summary>Ver as nove métricas do exemplo</summary>
+              <table class="data-table">
+                <caption class="sr-only">Métricas de maio e junho de 2024 e direção favorável adotada em T0</caption>
+                <thead><tr><th scope="col">Métrica</th><th scope="col">Maio</th><th scope="col">Junho</th><th scope="col">Favorável em T0</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">DS <small>Integrantes por serviço</small></th><td>0,281</td><td>0,273</td><td>Cair</td></tr>
+                  <tr><th scope="row">EV <small>Esforço realizado / estimado</small></th><td>3,520</td><td>1,944</td><td>Cair</td></tr>
+                  <tr><th scope="row">CHURN <small>Eventos de mudança por mês</small></th><td>40</td><td>12</td><td>Cair</td></tr>
+                  <tr><th scope="row">CFR <small>Taxa de falha de implantação</small></th><td>20,00%</td><td>8,33%</td><td>Cair</td></tr>
+                  <tr><th scope="row">TC <small>Cobertura de testes</small></th><td>90,39%</td><td>88,39%</td><td>Subir</td></tr>
+                  <tr><th scope="row">CS_DENS <small>Problemas por mil linhas de código</small></th><td>7,864</td><td>8,333</td><td>Cair</td></tr>
+                  <tr><th scope="row">CC_DENS <small>Complexidade ciclomática por mil linhas</small></th><td>0,339</td><td>0,317</td><td>Cair</td></tr>
+                  <tr><th scope="row">KCOST <small>Custo de infraestrutura em mil US$/mês</small></th><td>63</td><td>67</td><td>Cair</td></tr>
+                  <tr><th scope="row">HRISK <small>Mudanças de alto risco</small></th><td>2,50%</td><td>0,00%</td><td>Cair</td></tr>
+                </tbody>
+              </table>
+            </details>
+          </div>
+          <div class="quiz enhanced" data-quiz="inventario">
+            <h3>O que os dois serviços a mais mostram?</h3>
+            <div class="choice-list">
+              <button type="button" data-answer="divisoes" aria-pressed="false">Que houve exatamente duas divisões.</button>
+              <button type="button" data-answer="saldo" aria-pressed="false">Que a contagem registrada cresceu em dois serviços.</button>
+            </div>
+            <p class="quiz-feedback" role="status"></p>
+          </div>
+          <details class="formula">
+            <summary>Fórmula da tese <span>Equação (1) · Apêndice C.1</span></summary>
+            <p class="equation">ΔN<sub>i</sub> = N<sub>i</sub> − N<sub>i−1</sub></p>
+            <p>A contagem do inventário é registrada como CNS. Ela pode subir, cair ou permanecer igual. O primeiro registro bruto dá a referência para a primeira comparação.</p>
+          </details>
+          <div class="lesson-actions"><a class="button primary" href="#variacoes" data-jump>Comparar as métricas <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="variacoes" aria-labelledby="variacoes-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 02 <span></span> Variação de cada métrica</p>
+            <h2 id="variacoes-title" tabindex="-1">Dê sentido a cada mudança</h2>
+            <p>Uma queda nas falhas de implantação é favorável. Uma queda na cobertura de testes é desfavorável. O GSM mede a mudança em relação ao mês anterior e ajusta o sinal conforme a direção favorável de cada métrica.</p>
+          </div>
+          <div class="workbench enhanced">
+            <div class="bench-heading"><h3>Compare as quedas</h3><span class="tag">Maio → Junho</span></div>
+            <div class="controls" aria-label="Métricas em destaque">
+              <button type="button" class="pill" data-metric="CFR" aria-pressed="true">Falhas de implantação</button>
+              <button type="button" class="pill" data-metric="TC" aria-pressed="false">Cobertura de testes</button>
+              <button type="button" class="pill" data-metric="EV" aria-pressed="false">Razão de esforço</button>
+            </div>
+            <label class="inline-control" for="metric-select">Métrica <select id="metric-select"></select></label>
+            <div id="metric-view" aria-live="polite"></div>
+          </div>
+          <noscript><p>A taxa de falha cai de 20,00% para 8,33%. A queda relativa de 58,35% recebe sinal favorável. A cobertura cai de 90,39% para 88,39%. A queda relativa de 2,21% recebe sinal desfavorável.</p></noscript>
+          <details class="disclosure standalone">
+            <summary>O que acontece com zeros e mudanças extremas?</summary>
+            <ul class="plain-list">
+              <li><strong>Referência anterior perto de zero.</strong> De junho para julho, HRISK passou de 0% para 30,77%. O cálculo usa zero porque a referência de junho era zero. O aumento continua visível nos dados de origem. Um dado ausente exige tratamento próprio.</li>
+              <li><strong>Mudança extrema.</strong> Cada variação orientada fica entre −1,5 e +1,5. Por exemplo, uma variação hipotética de −2 entra no indicador como −1,5. Em junho, todas ficaram dentro dos limites.</li>
+            </ul>
+          </details>
+          <details class="formula">
+            <summary>Fórmulas da tese <span>Equações (2) e (3) · Apêndice C.2 e C.6</span></summary>
+            <p class="equation">ρ<sub>j,i</sub> = p<sub>j</sub> × (x<sub>j,i</sub> − x<sub>j,i−1</sub>) / |x<sub>j,i−1</sub>|</p>
+            <p>Se |x<sub>j,i−1</sub>| &lt; 0,001, use ρ<sub>j,i</sub> = 0. O sinal p<sub>j</sub> vale +1 quando subir é favorável e −1 quando cair é favorável nesta configuração.</p>
+            <p class="equation">r<sub>j,i</sub> = clip(ρ<sub>j,i</sub>, −1,5, +1,5)</p>
+          </details>
+          <div class="lesson-actions"><a class="button secondary" href="#dados" data-jump>← Anterior</a><a class="button primary" href="#indicadores" data-jump>Resumir por indicador <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="indicadores" aria-labelledby="indicadores-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 03 <span></span> De nove métricas a quatro indicadores</p>
+            <h2 id="indicadores-title" tabindex="-1">Encontre o meio de cada grupo</h2>
+            <p>O GSM reúne as métricas por assunto. Dentro de cada grupo, ordena as variações e pega o valor do meio. Se houver dois valores centrais, calcula a média dos dois. Esse resumo se chama mediana.</p>
+          </div>
+          <div class="workbench enhanced">
+            <div class="bench-heading"><h3>Abra um indicador</h3><span class="tag">Junho de 2024</span></div>
+            <div class="dimension-controls" aria-label="Indicadores">
+              <button type="button" data-dimension="I1" aria-pressed="false"><span>I1</span> Eficiência da equipe</button>
+              <button type="button" data-dimension="I2" aria-pressed="false"><span>I2</span> Qualidade da entrega</button>
+              <button type="button" data-dimension="I3" aria-pressed="true"><span>I3</span> Saúde técnica do código</button>
+              <button type="button" data-dimension="I4" aria-pressed="false"><span>I4</span> Risco operacional</button>
+            </div>
+            <div id="dimension-view" aria-live="polite"></div>
+          </div>
+          <noscript><p>Em I3, as variações ordenadas são −0,059639 (problemas no código), −0,022126 (cobertura) e +0,064897 (complexidade). O meio é −0,022126. Os quatro indicadores ficam em +0,238099, +0,641750, −0,022126 e +0,468254.</p></noscript>
+          <details class="formula">
+            <summary>Fórmula da tese <span>Equação (4) · Apêndice C.3</span></summary>
+            <p class="equation">r<sub>d,i</sub> = mediana das variações r<sub>j,i</sub> das métricas do indicador d</p>
+            <p>Com dois componentes, ambos entram na média. Vale inspecionar os componentes, pois uma mudança grande pode puxar o resumo nessa configuração.</p>
+          </details>
+          <div class="lesson-actions"><a class="button secondary" href="#variacoes" data-jump>← Anterior</a><a class="button primary" href="#escore" data-jump>Calcular o escore <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="escore" aria-labelledby="escore-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 04 <span></span> NB, TV e SS</p>
+            <h2 id="escore-title" tabindex="-1">Separe direção e intensidade</h2>
+            <p><strong>NB</strong> (Benefício Líquido) resume para que lado os indicadores se moveram. <strong>TV</strong> (Variação Total) resume o quanto se moveram. Os dois usam o meio da lista dos quatro indicadores.</p>
+          </div>
+          <div class="workbench enhanced">
+            <div class="bench-heading"><h3>As duas leituras de junho</h3><span class="tag">Quatro indicadores</span></div>
+            <div class="controls" aria-label="Leitura dos indicadores">
+              <button type="button" class="pill" data-index="NB" aria-pressed="true">NB · manter o sinal</button>
+              <button type="button" class="pill" data-index="TV" aria-pressed="false">TV · usar só o tamanho</button>
+            </div>
+            <div id="index-view" aria-live="polite"></div>
+          </div>
+          <noscript><p>Para TV, o sinal é removido antes de ordenar os quatro valores. Em junho o mesmo par fica no meio das duas listas, por isso NB e TV dão aproximadamente 0,3532.</p></noscript>
+          <div class="score-card">
+            <h3>Dos dois resumos ao escore</h3>
+            <p>O Escore de Saturação (SS) compara o saldo com o tamanho da mudança. Em junho, NB e TV têm o mesmo valor. Veja o que acontece com essa divisão.</p>
+            <ol class="score-steps">
+              <li><span>1. Dividir NB por TV</span><strong>1</strong></li>
+              <li><span>2. Aplicar o limite</span><strong>0,99</strong></li>
+              <li><span>3. Passar à escala de 0 a 1</span><strong>0,995</strong></li>
+            </ol>
+            <p>Acima de 0,5, o escore aponta saldo favorável. Abaixo de 0,5, aponta saldo desfavorável. O próximo passo situa esse valor no histórico.</p>
+          </div>
+          <div class="quiz enhanced" data-quiz="equilibrio">
+            <h3>E se dois indicadores marcarem −0,2 e dois marcarem +0,2?</h3>
+            <div class="choice-list">
+              <button type="button" data-answer="parado" aria-pressed="false">NB e TV ficam em zero.</button>
+              <button type="button" data-answer="movimento" aria-pressed="false">NB fica em zero e TV marca 0,2.</button>
+            </div>
+            <p class="quiz-feedback" role="status"></p>
+          </div>
+          <details class="formula">
+            <summary>Fórmulas da tese <span>Equações (5), (6) e (9) · Apêndice C.3</span></summary>
+            <p class="equation">NB<sub>i</sub> = mediana(r<sub>d,i</sub>) <span>·</span> TV<sub>i</sub> = mediana(|r<sub>d,i</sub>|)</p>
+            <p class="equation">E<sub>i</sub> = clip(NB<sub>i</sub> / TV<sub>i</sub>, −0,99, +0,99) <span>·</span> SS<sub>i</sub> = (E<sub>i</sub> + 1) / 2</p>
+            <p>Com TV abaixo de 0,001, o GSM usa E = 0 e, portanto, SS = 0,5. Esse valor também pode surgir quando NB é zero. SS é um escore de direção relativa. A classificação ainda exige o histórico, o piso de evidência e a contagem.</p>
+          </details>
+          <div class="lesson-actions"><a class="button secondary" href="#indicadores" data-jump>← Anterior</a><a class="button primary" href="#historico" data-jump>Consultar o histórico <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="historico" aria-labelledby="historico-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 05 <span></span> Referência do próprio sistema</p>
+            <h2 id="historico-title" tabindex="-1">Use os meses anteriores como régua</h2>
+            <p>Para classificar junho, o GSM olha para trás. O histórico indica qual intensidade de mudança é suficiente para a comparação e o que conta como um escore baixo, intermediário ou alto naquele sistema.</p>
+          </div>
+          <div class="workbench enhanced">
+            <div class="bench-heading"><h3>Monte a régua de junho</h3><span class="tag">Out/23 a Mai/24</span></div>
+            <div class="controls" aria-label="Passos da calibração">
+              <button type="button" class="pill" data-history="janela" aria-pressed="true">1. Janela</button>
+              <button type="button" class="pill" data-history="piso" aria-pressed="false">2. Piso de evidência</button>
+              <button type="button" class="pill" data-history="faixas" aria-pressed="false">3. Faixas do escore</button>
+            </div>
+            <div id="history-view" aria-live="polite"></div>
+          </div>
+          <noscript><ol><li>Use as oito transições de outubro a maio. Junho fica para a calibração seguinte.</li><li>Ordene os valores de TV. A marca de 25% dessa lista dá o piso de junho, cerca de 0,1197.</li><li>Use os escores dos seis meses que atingiram o piso. Na lista ordenada, as marcas de 25% e 75% são aproximadamente 0,1417 e 0,5567.</li></ol></noscript>
+          <div class="takeaway"><strong>Junho entra na régua de julho.</strong> Com esse novo ponto no histórico, o piso sobe para 0,1210. As marcas do escore passam a 0,2402 e 0,7766.</div>
+          <details class="formula">
+            <summary>Fórmulas da tese <span>Equações (10) a (13) · Apêndice C.4</span></summary>
+            <p class="equation">W<sub>i</sub> = {k : max(2, i − w) ≤ k &lt; i} <span>·</span> w = 12 <span>·</span> n<sub>min</sub> = 3</p>
+            <p class="equation">τ<sub>i</sub> = Q<sub>25</sub>(TV em W<sub>i</sub>) <span>·</span> V<sub>i</sub> = {SS<sub>k</sub> : k em W<sub>i</sub> e TV<sub>k</sub> ≥ τ<sub>i</sub>}</p>
+            <p class="equation">q<sub>25,i</sub> = Q<sub>25</sub>(V<sub>i</sub>) <span>·</span> q<sub>75,i</sub> = Q<sub>75</sub>(V<sub>i</sub>)</p>
+            <p>O exemplo usa a interpolação linear da Equação (13). Ordene os valores e localize a posição h = (n − 1)p, contando a partir de zero. Se a posição cair entre dois valores, use a proporção do caminho percorrido entre eles. O Apêndice C adota essa convenção para o recálculo.</p>
+          </details>
+          <div class="lesson-actions"><a class="button secondary" href="#escore" data-jump>← Anterior</a><a class="button primary" href="#regime" data-jump>Classificar o mês <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="regime" aria-labelledby="regime-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 06 <span></span> Regras de classificação</p>
+            <h2 id="regime-title" tabindex="-1">Siga a ordem das perguntas</h2>
+            <p>O regime combina histórico, intensidade da mudança, contagem de serviços e posição do escore. A primeira condição que encerra o fluxo determina o rótulo.</p>
+          </div>
+          <div class="workbench enhanced">
+            <div class="bench-heading"><h3>Teste a classificação</h3><span class="tag">Períodos de T0</span></div>
+            <div class="controls month-controls" aria-label="Mês para classificar">
+              <button type="button" class="pill" data-period="2023-10" aria-pressed="false">Out/23</button>
+              <button type="button" class="pill" data-period="2024-01" aria-pressed="false">Jan/24</button>
+              <button type="button" class="pill" data-period="2024-02" aria-pressed="false">Fev/24</button>
+              <button type="button" class="pill" data-period="2024-05" aria-pressed="false">Mai/24</button>
+              <button type="button" class="pill" data-period="2024-06" aria-pressed="true">Jun/24</button>
+              <button type="button" class="pill" data-period="2024-07" aria-pressed="false">Jul/24</button>
+              <button type="button" class="pill" data-period="2024-09" aria-pressed="false">Set/24</button>
+            </div>
+            <div id="regime-view" aria-live="polite"></div>
+          </div>
+          <noscript><p>Em junho, há 8 transições anteriores. TV (0,3532) alcança o piso (0,1197). A contagem sobe em 2 e SS (0,995) ultrapassa a marca superior (0,5567). O regime é decomposição com SS na faixa alta.</p></noscript>
+          <div class="takeaway"><strong>Experimente junho e setembro.</strong> Os dois têm SS de 0,995 e ficam na faixa alta. A contagem subiu em junho e caiu em setembro. Isso muda o rótulo.</div>
+          <details class="formula">
+            <summary>Regras da tese <span>Tabela 19 · Apêndice C.5</span></summary>
+            <ol class="plain-list">
+              <li>Menos de 3 transições anteriores → <strong>histórico insuficiente</strong>.</li>
+              <li>TV abaixo do piso → <strong>baixa evidência</strong>.</li>
+              <li>Contagem igual à anterior → <strong>sem mudança</strong>.</li>
+              <li>Com histórico suficiente, TV no piso ou acima e contagem diferente, use a tabela.</li>
+            </ol>
+            <table class="data-table rule-table">
+              <caption class="sr-only">Regime para cada direção da contagem e faixa de escore</caption>
+              <thead><tr><th scope="col">Contagem</th><th scope="col">Faixa alta</th><th scope="col">Faixa baixa</th><th scope="col">Entre as marcas</th></tr></thead>
+              <tbody><tr><th scope="row">Subiu</th><td>Decomposição com SS na faixa alta</td><td>Sobredecomposição</td><td>Saturação empírica</td></tr><tr><th scope="row">Caiu</th><td>Consolidação com SS na faixa alta</td><td>Consolidação com SS na faixa baixa</td><td>Saturação empírica</td></tr></tbody>
+            </table>
+            <p>A faixa alta inclui o limite superior e é verificada primeiro. A faixa baixa inclui o limite inferior. Se as duas marcas coincidirem e o escore estiver nesse ponto, vale a faixa alta.</p>
+          </details>
+          <div class="lesson-actions"><a class="button secondary" href="#historico" data-jump>← Anterior</a><a class="button primary" href="#leitura" data-jump>Interpretar o resultado <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="lesson" id="leitura" aria-labelledby="leitura-title">
+          <div class="lesson-heading">
+            <p class="eyebrow lesson-kicker">Etapa 07 <span></span> Interpretação</p>
+            <h2 id="leitura-title" tabindex="-1">Leia além do rótulo</h2>
+            <p>Para interpretar um regime, volte aos indicadores e confira o que aconteceu na arquitetura. Os exemplos de junho, julho e maio mostram o que cada leitura acrescenta.</p>
+          </div>
+          <div class="reading-grid">
+            <article><h3>Volte aos indicadores</h3><p>Em junho, três indicadores tiveram sinal favorável. O código teve sinal desfavorável, com queda da cobertura e mais problemas por mil linhas.</p></article>
+            <article><h3>Confira a faixa e o sinal</h3><p>Julho teve NB ligeiramente positivo e ficou na faixa intermediária, com rótulo de saturação empírica. A faixa indica a posição do escore no histórico do mês. O sinal de NB indica a direção do saldo.</p></article>
+            <article><h3>Consulte o inventário</h3><p>Maio recebeu “sem mudança” porque a contagem ficou em 54. No mesmo período, os indicadores apontaram perda líquida. Mudanças internas também podem preservar a contagem.</p></article>
+          </div>
+          <details class="disclosure standalone profile">
+            <summary>Explore o perfil por indicador <span>Junho e julho · Apêndice C.6</span></summary>
+            <p>O perfil ajuda a ver a direção típica de cada indicador em vários meses. Em cada mês, ele mede a intensidade usando as próprias métricas daquele indicador. Depois, toma o meio dos resultados mensais e compara direção com intensidade para chegar a uma escala de 0 a 100.</p>
+            <label for="profile-select" class="inline-control enhanced">Indicador <select id="profile-select"></select></label>
+            <div id="profile-view" class="enhanced" aria-live="polite"></div>
+            <noscript><p>Na janela de junho a julho, a saúde técnica do código tem perfil de aproximadamente 43,67. A direção típica do período é adversa pelas polaridades adotadas.</p></noscript>
+            <details class="formula">
+              <summary>Fórmulas da tese <span>Equações (7) e (8)</span></summary>
+              <p class="equation">NB<sub>d,i</sub> = r<sub>d,i</sub> <span>·</span> TV<sub>d,i</sub> = mediana(|r<sub>j,i</sub>|) dentro do indicador d</p>
+              <p class="equation">P<sub>d,J</sub> = 50 × (1 + NB̃<sub>d,J</sub> / TṼ<sub>d,J</sub>)</p>
+              <p>Os dois termos com til são as medianas ao longo da janela. Se TṼ for zero, o perfil retorna 50. O tamanho do marcador no radar da tese indica TṼ. Esta operação usa os resumos por indicador, com fórmula própria para o período.</p>
+            </details>
+          </details>
+          <div class="takeaway"><strong>Como ler junho na banca.</strong> “O GSM classificou junho como decomposição com SS na faixa alta. Nesse mês o inventário cresceu, a variação passou do piso e o escore ficou na faixa alta. Para atribuir o resultado a mudanças nas fronteiras, precisamos examinar as alterações feitas e o contexto da equipe.”</div>
+          <div class="lesson-actions"><a class="button secondary" href="#regime" data-jump>← Anterior</a><a class="button primary" href="#dados" data-jump>Rever a trilha <span aria-hidden="true">↺</span></a></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="referencias">
+    <div class="shell footer-inner">
+      <div><p class="footer-title">Granulify</p><p>Material complementar à tese de Yan de Lima Justino · CESAR School<br><a class="paper-link" href="https://www.researchgate.net/publication/415355287_Granulify_Continuous_Microservice_Granularity_Management_with_Saturation_Signals_from_Longitudinal_Industrial_Evidence">Artigo do Granulify no ResearchGate <span aria-hidden="true">↗</span></a></p></div>
+      <div><h2>Na tese</h2><p><a href="../index.html#capitulo-5">Capítulo 5</a>, Seção 5.4, “Processamento Temporal pelo GSM”<br><a href="../index.html#apendice-c">Apêndice C</a>, “Exemplo de Aplicação das Fórmulas do GSM”</p></div>
+    </div>
+  </footer>
+</body>
+</html>

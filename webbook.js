@@ -739,6 +739,7 @@ function preparePreview(title, caption, target, mode) {
   pauseFigurePreview = undefined;
   figurePreview.classList.toggle('table-preview', mode === 'table');
   figurePreview.classList.toggle('equation-preview', mode === 'equation');
+  figurePreview.classList.toggle('simulation-preview', mode === 'simulation');
   $('#figure-preview-title').textContent = title;
   $('#figure-preview-caption').textContent = caption;
   figurePreviewSource.hash = target;
@@ -875,6 +876,72 @@ function openEquationPreview({ key, block }, opener) {
   showPreview(opener);
 }
 
+// A simulação do Apêndice C (simulacao/) abre na etapa que corresponde a cada seção.
+const simulationPage = language === 'en' ? 'simulacao/en/appendix-c.html' : 'simulacao/apendice-c.html';
+const simulationSteps = { 'C.1': 'dados', 'C.2': 'variacoes', 'C.3': 'indicadores', 'C.4': 'historico', 'C.5': 'regime', 'C.6': 'leitura' };
+const simulationEntryStyles = `
+  :host { display: block; margin: .55rem 0 1rem; color: var(--ink); font: .86rem/1.45 var(--ui); }
+  .callout { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; padding: .7rem .85rem;
+    border: 1px solid var(--rule); background: var(--subtle); }
+  .callout p { flex: 1 1 18rem; margin: 0; color: var(--muted); }
+  .callout strong { color: var(--ink); }
+  button { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.4rem; padding: .35rem .8rem;
+    border: 1px solid var(--rule); background: var(--paper); color: var(--ink); font: 650 .82rem/1.3 var(--ui); cursor: pointer; }
+  button::before { content: ''; width: .55rem; height: .62rem; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  button:hover { background: var(--wash); }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+  .primary:hover { background: var(--muted); }
+`;
+
+function openSimulationPreview(step, target, opener) {
+  closeEntryPopup({ restore: false });
+  preparePreview(translate('Simulação do Apêndice C'), translate(
+    'Material complementar à tese. A simulação percorre o exemplo do Apêndice C com os dados de maio e junho de 2024 da aplicação inicial (T0).'),
+  target, 'simulation');
+  const frame = element('iframe', 'simulation-frame');
+  frame.title = translate('Simulação interativa do Apêndice C');
+  frame.src = `${simulationPage}?embed#${step}`;
+  figurePreviewStage.replaceChildren(frame);
+  showPreview(opener);
+}
+
+// Os controles ficam num shadow root para não entrar no texto do capítulo, que ancora as anotações.
+function simulationEntry(step, target, { label, description, ariaLabel, primary }) {
+  const host = element('div', 'simulation-entry');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const wrapper = element('div', description ? 'callout' : '');
+  const button = element('button', primary ? 'primary' : '', label);
+  button.type = 'button';
+  button.setAttribute('aria-haspopup', 'dialog');
+  if (ariaLabel) button.setAttribute('aria-label', ariaLabel);
+  button.addEventListener('click', () => openSimulationPreview(step, target, button));
+  if (description) {
+    const text = element('p');
+    text.append(element('strong', '', translate('Simulação interativa.')), ' ', description);
+    wrapper.append(text);
+  }
+  wrapper.append(button);
+  shadow.append(element('style', '', simulationEntryStyles), wrapper);
+  return host;
+}
+
+function addSimulationEntries(article) {
+  const heading = $('h2', article);
+  heading?.after(simulationEntry(simulationSteps['C.1'], article.id, {
+    label: translate('Abrir a simulação'), primary: true,
+    description: translate('Percorra este exemplo em sete etapas, com os dados de maio e junho de 2024 da aplicação inicial (T0).')
+  }));
+  for (const section of $$('h3.sectionHead', article)) {
+    const number = tidy($('.titlemark', section)?.textContent || '');
+    if (!simulationSteps[number]) continue;
+    section.after(simulationEntry(simulationSteps[number], $('a[id]', section)?.id || article.id, {
+      label: translate('Simular esta etapa'),
+      ariaLabel: translate('Simular a seção {section}', { section: number })
+    }));
+  }
+}
+
 function figureZoomIcon() {
   const icon = element('span', 'figure-zoom');
   icon.setAttribute('aria-hidden', 'true');
@@ -955,6 +1022,7 @@ function enhanceChapter(article) {
     link.setAttribute('aria-haspopup', 'dialog');
     link.setAttribute('aria-controls', 'figure-preview');
   }
+  if (article.id === 'apendice-c') addSimulationEntries(article);
 }
 
 function setChapter(active) {
@@ -2174,13 +2242,19 @@ figurePreviewSource.addEventListener('click', (event) => {
   event.preventDefault();
   goFromPreview(figurePreviewSource.hash.slice(1));
 });
+// A simulação pede para fechar a janela quando o leitor tecla Esc dentro do iframe.
+window.addEventListener('message', (event) => {
+  const frame = $('.simulation-frame', figurePreviewStage);
+  if (frame && event.source === frame.contentWindow && event.data?.type === 'granulify-simulacao' &&
+      event.data.action === 'close') figurePreview.close();
+});
 figurePreview.addEventListener('close', () => {
   if (figurePreview.open) return;
   pauseFigurePreview?.();
   pauseFigurePreview = undefined;
   figurePreviewStage.replaceChildren();
   figurePreviewControls.replaceChildren();
-  figurePreview.classList.remove('table-preview', 'equation-preview');
+  figurePreview.classList.remove('table-preview', 'equation-preview', 'simulation-preview');
   figurePreviewOpener?.focus({ preventScroll: true });
   figurePreviewOpener = undefined;
 });
