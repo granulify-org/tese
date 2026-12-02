@@ -1174,7 +1174,8 @@ function readingPoint(layout = chapterLineLayout()) {
     const range = document.createRange();
     range.setStart(node, offset);
     range.setEnd(node, offset + 1);
-    let [rect] = textRects(range);
+    // Na letra que abre a linha depois de uma quebra hifenizada, o primeiro retângulo é o hífen da linha anterior.
+    let rect = textRects(range).at(-1);
     if (!rect) {
       range.setEnd(block, block.childNodes.length);
       [rect] = textRects(range);
