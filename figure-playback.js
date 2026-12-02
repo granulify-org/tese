@@ -225,13 +225,13 @@ window.WEBBOOK_FIGURE_PLAYBACK = (() => {
       stages: calibration
     },
     'linha-tempo-aplicacao-inicial-pb.png': {
-      number: 17,
+      number: 18,
       overview: 'Percorra os 13 meses observados e os quatro eventos assinalados na figura.',
       timeline: timelineSteps,
       cursors: 1
     },
     'trajetorias-mensais-reaplicacao-pb.png': {
-      number: 18,
+      number: 19,
       overview: 'Compare NB, contagem de serviços (CNS) e regime de T1 e T2 ao longo dos 11 meses da reaplicação.',
       timeline: reapplicationSteps,
       cursors: 2
