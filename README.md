@@ -10,7 +10,7 @@ Cada idioma tem suas próprias anotações, seu ponto de leitura e seu registro 
 - Em **Tema**, use **A−** e **A+** para ajustar o tamanho do texto entre 80% e 150%. A preferência acompanha as duas edições. A numeração das linhas se ajusta às novas quebras, e as marcações acompanham o trecho salvo.
 - Em **Tema**, ajuste o alinhamento, as margens e as colunas. O texto é justificado por padrão. A configuração vale para as duas edições. Em telas estreitas, o texto volta automaticamente para uma coluna.
 - **Tutorial** apresenta as principais funcionalidades na primeira visita. Use **Tutorial** no cabeçalho para reabri-lo a qualquer momento.
-- **Sumário** para navegar pelos nove capítulos, pelo Resumo, pelas referências e pelos quatro apêndices. O botão no cabeçalho recolhe ou reabre o sumário.
+- **Sumário** para navegar pelos Agradecimentos, pelo Resumo, pelos nove capítulos, pelas referências e pelos quatro apêndices. O botão no cabeçalho recolhe ou reabre o sumário.
 - **Guia de leitura** para consultar siglas, identificadores das equipes e produtos, conceitos selecionados e as 13 equações numeradas. Abra os grupos recolhíveis na barra lateral ou use o filtro para ver as entradas correspondentes. Selecione um termo sublinhado ou o botão de uma equação para abrir a explicação junto ao trecho. O botão **Guia**, no cabeçalho, abre a barra lateral de consulta.
 - **Códigos da pesquisa**, em **Siglas e casos**, reúne os objetivos específicos, as questões e hipóteses, as dimensões de extração D1–D7, os critérios e métricas do mapeamento, os níveis GCS e as dimensões do GSM. O filtro também aceita `M1` para encontrar `M01`.
 - No mesmo grupo, os itens **A1 a A11** mostram as evidências da triangulação e as trilhas de T1 e T2. Busque **C1** ou **C2** para ver as entradas do mapeamento e do formulário da reaplicação com a origem de cada uma.
@@ -42,6 +42,8 @@ python3 tools/build.py
 ```
 
 O gerador usa `make4ht` com MathML e, quando disponível, `pdftoppm` para rasterizar as figuras vetoriais. Ele lê a bibliografia e os auxiliares do LaTeX e não modifica os fontes em `texto/`. As explicações didáticas ficam em `guia.js`.
+
+A página de Agradecimentos do webbook fica em `tools/agradecimentos.html`. Ela parte dos agradecimentos do PDF, com a família primeiro e os nomes em destaque, e acrescenta os profissionais da indústria que ajudaram a amadurecer o trabalho. O build confere se o texto de cada parágrafo de `agradecimentos.tex` continua na página, sem contar a marcação dos nomes, e para com um aviso quando o texto do PDF muda.
 
 O fluxo acima regenera a edição em português. Ao atualizar a tese, sincronize também o texto e as âncoras da edição inglesa em `index.en.html` e `assets/indice.en.js`, seguindo `.agents/traducao-en.md`. O conteúdo do Guia em inglês está em `guia.en.js` e as mensagens dinâmicas da interface em `assets/ui.en.js`.
 

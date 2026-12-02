@@ -6,7 +6,7 @@ Sincronize a edição inglesa do webbook com a edição em português depois de 
 
 | Arquivo em inglês | Fonte em português | O que traduzir |
 |---|---|---|
-| `index.en.html` | `index.html` | A capa e os 15 `<article class="chapter">`. O resto da página é interface e só muda quando `tools/layout.html` mudar. |
+| `index.en.html` | `index.html` | A capa e os 16 `<article class="chapter">`, dos Agradecimentos ao Apêndice D. O resto da página é interface e só muda quando `tools/layout.html` mudar. |
 | `assets/en/*.png` | Fontes em `texto/content/pt-br/chapters/*/figures/` | Os textos visíveis das figuras. |
 | `assets/indice.en.js` | `assets/indice.js` | Só `acronyms`. Copie `equations`, `caseSections` e `guideSections` como estão, porque são âncoras. |
 | `guia.en.js` | `guia.js` | Os valores de texto, com as mesmas chaves. |
@@ -36,7 +36,7 @@ Inclua também no inventário:
 
 Salve o inventário em um arquivo de trabalho fora do repositório.
 
-**Pronto quando** cada trecho de texto que mudou no diff pertencer a um item do inventário e os 15 artigos estiverem listados, inclusive os que não mudaram. Faça também uma contraprova: para cada termo que o build removeu por completo do português (por exemplo, um rótulo renomeado), a tradução antiga desse termo tem de aparecer no inglês apenas dentro de blocos do inventário.
+**Pronto quando** cada trecho de texto que mudou no diff pertencer a um item do inventário e os 16 artigos estiverem listados, inclusive os que não mudaram. Faça também uma contraprova: para cada termo que o build removeu por completo do português (por exemplo, um rótulo renomeado), a tradução antiga desse termo tem de aparecer no inglês apenas dentro de blocos do inventário.
 
 ### 3. Traduzir o texto
 

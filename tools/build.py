@@ -56,6 +56,20 @@ def sections(raw):
         yield key, title, badge, content
 
 
+def acknowledgments():
+    # A página do webbook acrescenta os profissionais da indústria aos agradecimentos do PDF.
+    page = (TOOLS / "agradecimentos.html").read_text()
+    source = (THESIS / "content/pt-br/front-matter/agradecimentos.tex").read_text()
+    body = re.search(r"\\begin\{agradecimentos\}(.*?)\\end\{agradecimentos\}", source, re.S)
+    if not body:
+        raise ValueError("Os agradecimentos não foram localizados no LaTeX.")
+    text = plain(page)
+    for paragraph in re.split(r"\n\s*\n", body[1].strip()):
+        if " ".join(paragraph.split()) not in text:
+            raise ValueError("Os agradecimentos do PDF mudaram. Atualize tools/agradecimentos.html.")
+    return page
+
+
 def add_notes(content, converted):
     notes = {}
     for reference, filename, note_id, _ in NOTE_LINK.findall(content):
@@ -189,13 +203,18 @@ def cover_metadata():
             f'aria-label="{service} de {html.escape(name, quote=True)}">{service}</a>'
             for service, url in profiles[name].items()
         )
+    # Natureza do trabalho, como na folha de rosto.
+    preamble = re.search(r"^\\preambulo\{(.+)\}[ \t]*$", source, re.M)
+    if not preamble:
+        raise ValueError("Metadado da capa ausente: preambulo")
+    fields["<!-- THESIS PREAMBLE -->"] = html.escape(preamble[1])
     return fields
 
 
 def render(converted):
     raw = (converted / "main.html").read_text()
-    records = list(sections(raw))
-    if len(records) != 15 or records[-1][0] != "apendice-d" or "</body>" not in raw:
+    records = [("agradecimentos", "Agradecimentos", "", acknowledgments()), *sections(raw)]
+    if len(records) != 16 or records[-1][0] != "apendice-d" or "</body>" not in raw:
         raise ValueError("Conversão incompleta. Verifique o relatório do TeX4ht.")
     articles, navigation = [], []
     for key, title, badge, content in records:

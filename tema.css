@@ -16,6 +16,7 @@
   --highlight-green: #cfefc9;
   --highlight-blue: #cee8fc;
   --highlight-pink: #f8d5e6;
+  --heart: #d4577a;
   --highlight-panel: #fff8d9;
 }
 
@@ -46,6 +47,7 @@
     --highlight-green: #cddfae;
     --highlight-blue: #c5dce9;
     --highlight-pink: #edc6d5;
+    --heart: #b44f68;
     --highlight-panel: #f2e2b8;
   }
   :root[data-theme="dark"], .theme-option[data-reading-theme="dark"] .theme-swatch {
@@ -65,6 +67,7 @@
     --highlight-green: #30533b;
     --highlight-blue: #2f4d66;
     --highlight-pink: #623a50;
+    --heart: #e98aa5;
     --highlight-panel: #382e1e;
   }
 }
