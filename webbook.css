@@ -677,6 +677,24 @@ body.drawer-visible { overflow: hidden; }
 .review-item { padding: .82rem 0; border-bottom: 1px solid var(--faint); }
 .review-context { color: var(--muted); font-size: .82rem; line-height: 1.5; }
 .review-type { color: var(--ink); }
+.review-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  margin-right: .5rem;
+  padding: .1rem .5rem .1rem .38rem;
+  border: 1px solid var(--rule);
+  border-radius: .25rem;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  vertical-align: .08em;
+}
+.review-status svg { width: .85rem; height: .85rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.review-status-resolved { border-color: var(--highlight-green); background: var(--highlight-green); color: var(--ink); }
+.review-status-changed { border-style: dashed; }
 .review-quote { margin: .48rem 0; padding: .22rem .65rem; border-inline-start: 2px solid var(--rule); font: 1rem/1.5 var(--book); }
 .review-item[data-highlighted] .review-quote { border-inline-start-color: var(--annotation-rule); background: var(--marker-color, var(--highlight-panel)); }
 .review-comment { margin: .45rem 0; font-size: .93rem; line-height: 1.5; white-space: pre-wrap; }

@@ -1726,10 +1726,56 @@ function reviewRemovalButton(item, label, changes, message) {
   return button;
 }
 
+// Uma anotação cujo trecho mudou ainda leva à seção onde estava. A busca usa o título guardado
+// na anotação, depois só o número da seção, e sobe pelo caminho até encontrar um título atual.
+function sectionAnchor(article, section) {
+  const prefix = translate('Seção {section}', { section: '' });
+  const separator = translate('{start} até {end}', { start: '', end: '' });
+  if (!article || typeof section !== 'string' || !section.startsWith(prefix)) return null;
+  // Num intervalo ("Seção A até Seção B"), vale o início. O corte inclui o prefixo da segunda parte,
+  // porque títulos em inglês podem conter " to ".
+  const path = section.split(separator + prefix)[0].slice(prefix.length).split(' › ');
+  const headings = $$('h3.sectionHead, h4.subsectionHead, h5.subsubsectionHead', article)
+    .map((heading) => ({ heading, label: tidy(heading.textContent) }));
+  const number = (label) => label.split(' ', 1)[0];
+  for (const part of path.reverse()) {
+    const match = headings.find(({ label }) => label === part) || headings.find(({ label }) => number(label) === number(part));
+    const id = match && $('a[id]', match.heading)?.id;
+    if (id) return id;
+  }
+  return null;
+}
+
+// Toda anotação mostra se o trecho continua no texto. Um comentário cujo trecho mudou provavelmente
+// já foi atendido; um destaque não pede resolução, então só registra a mudança.
+function reviewStatusLabel(changed, comment) {
+  if (!changed) return 'Trecho inalterado';
+  return comment ? 'Provavelmente resolvida' : 'Trecho alterado';
+}
+
+// Ícones dos status: marcador (o trecho continua no lugar), visto (provável resolução) e lápis (trecho editado).
+const reviewStatusIcons = {
+  unchanged: '<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+  resolved: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8 5.7-5.8"/>',
+  changed: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>'
+};
+
+function reviewStatus(changed, comment) {
+  const kind = !changed ? 'unchanged' : comment ? 'resolved' : 'changed';
+  const status = element('span', `review-status review-status-${kind}`);
+  status.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${reviewStatusIcons[kind]}</svg>`;
+  status.append(translate(reviewStatusLabel(changed, comment)));
+  status.title = translate(!changed ? 'O trecho anotado continua igual nesta versão do texto.'
+    : comment ? 'O trecho anotado mudou nesta versão do texto. O comentário provavelmente já foi atendido.'
+      : 'O trecho destacado mudou nesta versão do texto.');
+  return status;
+}
+
 function renderReview() {
   const byChapter = new Map(chapters.map((article) => [article.id, []]));
   let comments = 0;
   let highlights = 0;
+  let resolved = 0;
   for (const item of annotations) {
     if (!byChapter.has(item.chapter)) byChapter.set(item.chapter, []);
     byChapter.get(item.chapter).push(item);
@@ -1755,22 +1801,32 @@ function renderReview() {
       const anchor = anchors.get(item);
       const savedSection = typeof item.section === 'string' ? item.section : null;
       const sectionName = anchor ? quoteSection(article, anchor.range) : savedSection;
-      const context = anchor ? sectionName
-        : [sectionName, translate('Trecho não localizado nesta versão')].filter(Boolean).join(' · ');
+      const changed = !anchor;
+      // Num comentário, o motivo do status fica visível; num destaque, o selo "Trecho alterado" já o diz.
+      const context = changed && item.comment
+        ? [sectionName, translate('Trecho alterado nesta versão')].filter(Boolean).join(' · ')
+        : sectionName || '';
       const type = annotationType(item);
+      if (changed && item.comment) resolved += 1;
       const excerpt = item.text.trim();
       const row = element('li', 'review-item');
       row.toggleAttribute('data-highlighted', item.highlighted);
       const color = highlightColor(item.color);
       if (item.highlighted) row.dataset.highlightColor = color;
       const label = element('div', 'review-context');
-      label.append(element('strong', 'review-type', type), ` · ${context}`);
+      label.append(reviewStatus(changed, Boolean(item.comment)));
+      label.append(element('strong', 'review-type', type), context ? ` · ${context}` : '');
       row.append(label, element('blockquote', 'review-quote', excerpt));
       if (item.comment) row.append(element('p', 'review-comment', item.comment));
       const actions = element('div', 'review-item-actions');
       if (anchor) {
         const link = element('a', 'review-source', translate('Ir para o texto', {}, 'anotação'));
         link.href = '#' + annotationHashPrefix + annotationId(item);
+        actions.append(link);
+      } else if (article) {
+        const target = sectionAnchor(article, savedSection);
+        const link = element('a', 'review-source', translate(target ? 'Ir para a seção' : 'Ir para o capítulo'));
+        link.href = '#' + (target || article.id);
         actions.append(link);
       }
       // A remoção parcial só faz sentido quando o trecho tem destaque e comentário.
@@ -1781,7 +1837,8 @@ function renderReview() {
       actions.append(reviewRemovalButton(item, 'Excluir anotação', { highlighted: false, comment: '' }, 'Anotação excluída.'));
       row.append(actions);
       list.append(row);
-      const entry = [`${++number}. ${type} — ${context}`, `“${excerpt}”`];
+      const status = translate(reviewStatusLabel(changed, Boolean(item.comment)));
+      const entry = [`${++number}. ${type} (${status})${context ? ` — ${context}` : ''}`, `“${excerpt}”`];
       if (item.comment) entry.push(`${translate('Comentário')}\n${item.comment}`);
       reportItems.push(entry.join('\n'));
       exportItems.push({
@@ -1801,7 +1858,8 @@ function renderReview() {
   reviewDownload.disabled = empty;
   reviewEmpty.hidden = !empty;
   reviewCount.hidden = empty;
-  reviewCount.textContent = `${comments} ${comments === 1 ? translate('comentário') : translate('comentários')} · ${highlights} ${highlights === 1 ? translate('destaque') : translate('destaques')}`;
+  reviewCount.textContent = `${comments} ${comments === 1 ? translate('comentário') : translate('comentários')} · ${highlights} ${highlights === 1 ? translate('destaque') : translate('destaques')}` +
+    (resolved ? ` · ${resolved} ${resolved === 1 ? translate('provavelmente resolvida') : translate('provavelmente resolvidas')}` : '');
   reviewFeedback.textContent = '';
   reviewFallback.hidden = true;
 }
