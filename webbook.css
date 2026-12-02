@@ -522,6 +522,15 @@ body.drawer-visible { overflow: hidden; }
 .chapter [class*="ectt"], .chapter code, .chapter pre { font-family: ui-monospace, monospace; font-size: .86em; }
 .chapter pre { overflow-x: auto; background: var(--wash); padding: .9rem; }
 .chapter li + li { margin-top: .3em; }
+.chapter dl.enumerate-enumitem {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .45em .65em;
+  margin-block: .85em 1em;
+}
+.chapter dl.enumerate-enumitem > dt { grid-column: 1; text-align: end; white-space: nowrap; }
+.chapter dl.enumerate-enumitem > dd { grid-column: 2; margin: 0; }
 @media screen {
   :root:not([data-reading-alignment="left"]) .chapter :is(p, li, dd):not(.chapter-badge, .table-source, figure *, table *) {
     text-align: justify;
